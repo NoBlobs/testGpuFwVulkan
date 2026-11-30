@@ -1,9 +1,9 @@
 .. SPDX-License-Identifier: GPL-3.0-or-later
 .. Copyright (C) 2026 Thalles Campagnani
 
-========
-vkfwtest
-========
+===============
+testGpuFwVulkan
+===============
 
 Headless Vulkan workloads that drive GPU firmware paths through a normal
 Vulkan driver. Every result is **checked on the CPU**, pixel by pixel or word

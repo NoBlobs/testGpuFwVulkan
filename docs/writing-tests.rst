@@ -14,7 +14,7 @@ A test is a function
 
    enum result test_name(struct vk *v, const struct opts *o, struct report *r);
 
-and an entry in the ``tests[]`` table of ``src/vkfwtest.c``, with:
+and an entry in the ``tests[]`` table of ``src/testGpuFwVulkan.c``, with:
 
 * a name;
 * an optional alias;
@@ -22,7 +22,7 @@ and an entry in the ``tests[]`` table of ``src/vkfwtest.c``, with:
 * ``in_all``;
 * a one-line description.
 
-Its prototype goes in ``src/vkfwtest.h``.
+Its prototype goes in ``src/testGpuFwVulkan.h``.
 
 The rules:
 

@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Copyright (C) 2026 Thalles Campagnani */
 /*
- * vkfwtest: headless Vulkan workloads that exercise GPU firmware paths and
+ * testGpuFwVulkan: headless Vulkan workloads that exercise GPU firmware paths and
  * check every result on the CPU. Written from the public Vulkan API only.
  */
 #pragma once

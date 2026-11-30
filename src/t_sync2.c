@@ -12,7 +12,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "vkfwtest.h"
+#include "testGpuFwVulkan.h"
 
 constexpr uint32_t WORDS = 4096;
 
@@ -143,7 +143,7 @@ enum result test_sync2(struct vk *v, const struct opts *o, struct report *r)
 			memcpy(&got, b.map + (size_t)i * 4, 4);
 			if (got != want) {
 				if (!bad && v->verbose >= 0)
-					fprintf(stderr, "vkfwtest: sync2 round %u word %u: got %08x"
+					fprintf(stderr, "testGpuFwVulkan: sync2 round %u word %u: got %08x"
 						" expected %08x\n", f, i, got, want);
 				bad++;
 			}

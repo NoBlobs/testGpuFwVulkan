@@ -14,7 +14,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "vkfwtest.h"
+#include "testGpuFwVulkan.h"
 
 #include "hang.comp.h"
 #include "fault.comp.h"
@@ -50,7 +50,7 @@ static enum result hwr_run(struct vk *v, const struct opts *o, struct report *r,
 	uint32_t index = 0x3FFFFFF0u;           /* about 4 GiB past the buffer */
 	const char *what = lockup ? "lockup" : "page fault";
 
-	LOG(v, 0, "vkfwtest: hwr-%s: causing a GPU %s on purpose\n", lockup ? "lockup" : "fault",
+	LOG(v, 0, "testGpuFwVulkan: hwr-%s: causing a GPU %s on purpose\n", lockup ? "lockup" : "fault",
 	    what);
 	CHECK(buf_create(v, &b, 64, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, true));
 	memset(b.map, 0, 64);
@@ -97,7 +97,7 @@ static enum result hwr_run(struct vk *v, const struct opts *o, struct report *r,
 	 */
 	bool lost = res == R_LOST;
 
-	LOG(v, 0, "vkfwtest: hwr: %s after %.1f s\n",
+	LOG(v, 0, "testGpuFwVulkan: hwr: %s after %.1f s\n",
 	    lost ? "device lost" : "fence signalled without device lost", ms / 1e3);
 	v->lost = true;
 	vk_fini(v);             /* destroy the guilty device before the next ones */
@@ -144,7 +144,7 @@ enum result test_hwr_frag(struct vk *v, const struct opts *o, struct report *r)
 	VkFence fence;
 	enum result res;
 
-	LOG(v, 0, "vkfwtest: hwr-frag: causing a fragment-shader lockup on purpose\n");
+	LOG(v, 0, "testGpuFwVulkan: hwr-frag: causing a fragment-shader lockup on purpose\n");
 	CHECK(img_create(v, &color, W, H, VK_FORMAT_R8G8B8A8_UNORM,
 			 VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT,
 			 VK_SAMPLE_COUNT_1_BIT));
@@ -260,7 +260,7 @@ enum result test_hwr_3d_fault(struct vk *v, const struct opts *o, struct report 
 		snprintf(r->detail, sizeof(r->detail), "fragmentStoresAndAtomics not supported");
 		return R_SKIP;
 	}
-	LOG(v, 0, "vkfwtest: hwr-3d-fault: causing a 3D-pipe MMU page fault on purpose\n");
+	LOG(v, 0, "testGpuFwVulkan: hwr-3d-fault: causing a 3D-pipe MMU page fault on purpose\n");
 	CHECK(img_create(v, &color, W, H, VK_FORMAT_R8G8B8A8_UNORM,
 			 VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT,
 			 VK_SAMPLE_COUNT_1_BIT));

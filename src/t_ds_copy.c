@@ -12,7 +12,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "vkfwtest.h"
+#include "testGpuFwVulkan.h"
 
 constexpr uint32_t W = 64;
 constexpr uint32_t H = 64;

@@ -22,7 +22,7 @@ Native and cross builds
 
 .. code-block:: sh
 
-   make                    # build/vkfwtest
+   make                    # build/testGpuFwVulkan
    make clean
    make CC=riscv64-linux-gnu-gcc PKG_CONFIG=riscv64-linux-gnu-pkg-config
 
@@ -44,6 +44,6 @@ On the K1 board
 ===============
 
 The board has GCC 14, ``libvulkan`` and ``glslangValidator``.
-``tools/deploy.sh vkfwtest`` in the firmware repository sends the sources
+``tools/deploy.sh testGpuFwVulkan`` in the firmware repository sends the sources
 over ssh (the board has no ``rsync``) and builds them in
-``~/vkfwtest-clean``.
+``~/testGpuFwVulkan-clean``.

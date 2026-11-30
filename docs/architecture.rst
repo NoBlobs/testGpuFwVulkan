@@ -14,10 +14,10 @@ Source layout
 
    * - Path
      - Content
-   * - ``src/vkfwtest.c``
+   * - ``src/testGpuFwVulkan.c``
      - command line, the test table (name, alias, group, ``in_all``), the
        run loop, the test watchdog, JSON output and the exit code
-   * - ``src/vkfwtest.h``
+   * - ``src/testGpuFwVulkan.h``
      - results, options, the Vulkan context, the helper API, the test entry
        points
    * - ``src/vk.c``

@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- Copyright (C) 2026 Thalles Campagnani -->
 
-# vkfwtest — what is left to implement
+# testGpuFwVulkan — what is left to implement
 
 State on 2026-11-27:
 - 57 tests (50 in `all`, 4 `hwr-*`, 3 `prio-*`);
@@ -24,7 +24,7 @@ Items are ordered by how much they help firmware work. Each new test keeps the r
 - [x] A summary at the end of a run: one JSON object with every result, so CI does not
       have to collect the lines.
 - [x] Select tests by group: `group:render|compute|transfer|texture|sync|memory|robust|power|stress|hwr|prio`. Also
-      `vkfwtest --json list`.
+      `testGpuFwVulkan --json list`.
 - [x] Per-test time limit (`--test-timeout`), so a test whose fences keep signalling but
       never finishes cannot hold up the run.
 - [x] `--keep-device`: run several tests on one device, to reproduce firmware bugs that

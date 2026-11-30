@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Thalles Campagnani
 #
-# vkfwtest: GNU C23, built with GCC. Any CPU architecture: override CC (and
+# testGpuFwVulkan: GNU C23, built with GCC. Any CPU architecture: override CC (and
 # PKG_CONFIG / CFLAGS / LDFLAGS) to cross-compile against a sysroot with
 # libvulkan, e.g.  make CC=riscv64-linux-gnu-gcc PKG_CONFIG=riscv64-linux-gnu-pkg-config
 
@@ -25,9 +25,9 @@ OBJS    := $(SRCS:src/%.c=$(BUILD)/%.o)
 SHADERS := $(wildcard shaders/*.vert shaders/*.frag shaders/*.comp)
 SPV_H   := $(SHADERS:shaders/%=$(BUILD)/%.h)
 
-all: $(BUILD)/vkfwtest
+all: $(BUILD)/testGpuFwVulkan
 
-$(BUILD)/vkfwtest: $(OBJS)
+$(BUILD)/testGpuFwVulkan: $(OBJS)
 	$(CC) $(LDFLAGS) -o $@ $^ $(LDLIBS)
 
 # Shaders target SPIR-V 1.0 (Vulkan 1.0), so nothing raises the required
@@ -40,7 +40,7 @@ $(BUILD)/%.h: shaders/% | $(BUILD)
 	$(GLSLANG) -V --target-env $(if $(filter $*,$(SPV13)),vulkan1.1,vulkan1.0) --quiet --vn spv_$(subst .,_,$*) -o $@.tmp $<
 	sed 's/^const uint32_t/static const uint32_t/' $@.tmp > $@ && rm -f $@.tmp
 
-$(BUILD)/%.o: src/%.c src/vkfwtest.h $(SPV_H) | $(BUILD)
+$(BUILD)/%.o: src/%.c src/testGpuFwVulkan.h $(SPV_H) | $(BUILD)
 	$(CC) $(CFLAGS) -c -o $@ $<
 
 $(BUILD):

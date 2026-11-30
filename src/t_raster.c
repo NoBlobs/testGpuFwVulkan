@@ -13,7 +13,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "vkfwtest.h"
+#include "testGpuFwVulkan.h"
 
 #include "fullscreen.vert.h"
 #include "pos.vert.h"
@@ -293,7 +293,7 @@ enum result test_raster(struct vk *v, const struct opts *o, struct report *r)
 				if (p[0] == ex.r && p[1] == ex.g && p[2] == ex.b && p[3] == ex.a)
 					continue;
 				if (bad < 8 && v->verbose >= 0)
-					fprintf(stderr, "vkfwtest: line strip: (%u,%u) got %02x%02x%02x%02x"
+					fprintf(stderr, "testGpuFwVulkan: line strip: (%u,%u) got %02x%02x%02x%02x"
 						" expected %02x%02x%02x%02x\n",
 						x, y, p[0], p[1], p[2], p[3], ex.r, ex.g, ex.b, ex.a);
 				bad++;

@@ -12,7 +12,7 @@
 #include <string.h>
 #include <unistd.h>
 
-#include "vkfwtest.h"
+#include "testGpuFwVulkan.h"
 
 constexpr uint32_t WORDS = 64;
 constexpr uint32_t SZ = WORDS * 4;

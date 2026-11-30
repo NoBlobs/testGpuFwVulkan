@@ -13,7 +13,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "vkfwtest.h"
+#include "testGpuFwVulkan.h"
 
 #include "vbuf.vert.h"
 #include "flat.frag.h"

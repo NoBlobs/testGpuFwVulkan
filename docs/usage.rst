@@ -7,7 +7,7 @@ Usage
 
 .. code-block:: text
 
-   vkfwtest [options] <test|group:NAME>... | all | list
+   testGpuFwVulkan [options] <test|group:NAME>... | all | list
 
 * a test name (or its alias, such as ``pre-3d``) runs that test;
 * ``group:NAME`` runs every test of a group: ``render``, ``compute``,
@@ -137,10 +137,10 @@ Examples
 
 .. code-block:: sh
 
-   vkfwtest -v all                        # everything, with the device name
-   vkfwtest -k -j all > results.json      # CI: all results and a summary
-   vkfwtest group:transfer
-   vkfwtest bigpb -t 2M -f 4              # a smaller parameter-buffer stress
-   vkfwtest -D /tmp/out multiframe        # images of a wrong frame
-   vkfwtest -K multiframe pre-ta          # both on one device
-   vkfwtest -b 10 pre-cdm                 # timings
+   testGpuFwVulkan -v all                        # everything, with the device name
+   testGpuFwVulkan -k -j all > results.json      # CI: all results and a summary
+   testGpuFwVulkan group:transfer
+   testGpuFwVulkan bigpb -t 2M -f 4              # a smaller parameter-buffer stress
+   testGpuFwVulkan -D /tmp/out multiframe        # images of a wrong frame
+   testGpuFwVulkan -K multiframe pre-ta          # both on one device
+   testGpuFwVulkan -b 10 pre-cdm                 # timings

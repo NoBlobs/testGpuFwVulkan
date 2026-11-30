@@ -12,7 +12,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "vkfwtest.h"
+#include "testGpuFwVulkan.h"
 
 #include "rect.vert.h"
 #include "rect.frag.h"

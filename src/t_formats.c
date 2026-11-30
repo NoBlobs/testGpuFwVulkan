@@ -15,7 +15,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "vkfwtest.h"
+#include "testGpuFwVulkan.h"
 
 #include "fullscreen.vert.h"
 #include "fmt.frag.h"
@@ -189,7 +189,7 @@ static enum result run_case(struct vk *v, struct report *r, enum fcase c, VkShad
 			if (ok)
 				continue;
 			if (bad < 4 && v->verbose >= 0) {
-				fprintf(stderr, "vkfwtest: frame %u %s (%u,%u): got", f, cases[c].name,
+				fprintf(stderr, "testGpuFwVulkan: frame %u %s (%u,%u): got", f, cases[c].name,
 					x, y);
 				for (uint32_t i = 0; i < bpp; i++)
 					fprintf(stderr, " %02x", p[i]);

@@ -12,7 +12,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "vkfwtest.h"
+#include "testGpuFwVulkan.h"
 
 static int find_mem(const struct vk *v, uint32_t bits, VkMemoryPropertyFlags want)
 {

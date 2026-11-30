@@ -10,7 +10,7 @@
 #include <string.h>
 #include <time.h>
 
-#include "vkfwtest.h"
+#include "testGpuFwVulkan.h"
 
 const char *result_name(enum result r)
 {
@@ -28,7 +28,7 @@ const char *result_name(enum result r)
 enum result vk_fail(struct vk *v, VkResult r, const char *what, const char *file, int line)
 {
 	if (v->verbose >= 0)
-		fprintf(stderr, "vkfwtest: %s:%d: %s -> VkResult %d\n", file, line, what, (int)r);
+		fprintf(stderr, "testGpuFwVulkan: %s:%d: %s -> VkResult %d\n", file, line, what, (int)r);
 	switch (r) {
 	case VK_ERROR_DEVICE_LOST:
 		v->lost = true;
@@ -47,7 +47,7 @@ enum result vk_fail(struct vk *v, VkResult r, const char *what, const char *file
 void vk_track(struct vk *v, enum obj_kind kind, uint64_t h)
 {
 	if (v->nobjs >= MAX_OBJS) {
-		fprintf(stderr, "vkfwtest: object table full, leaking one object\n");
+		fprintf(stderr, "testGpuFwVulkan: object table full, leaking one object\n");
 		return;
 	}
 	v->objs[v->nobjs].kind = kind;
@@ -366,7 +366,7 @@ enum result vk_init(struct vk *v, const struct opts *o)
 		inst_ver = o->max_api;         /* --api: behave as a driver of that version */
 	VkApplicationInfo app = {
 		.sType = VK_STRUCTURE_TYPE_APPLICATION_INFO,
-		.pApplicationName = "vkfwtest",
+		.pApplicationName = "testGpuFwVulkan",
 		.apiVersion = inst_ver,
 	};
 	VkInstanceCreateInfo ici = {
@@ -392,7 +392,7 @@ enum result vk_init(struct vk *v, const struct opts *o)
 
 	VK_CHECK(v, vkEnumeratePhysicalDevices(v->inst, &n, nullptr));
 	if (!n) {
-		fprintf(stderr, "vkfwtest: no Vulkan device\n");
+		fprintf(stderr, "testGpuFwVulkan: no Vulkan device\n");
 		return R_SKIP;
 	}
 	devs = calloc(n, sizeof(*devs));
@@ -401,7 +401,7 @@ enum result vk_init(struct vk *v, const struct opts *o)
 	vkEnumeratePhysicalDevices(v->inst, &n, devs);
 	if (o->device >= 0) {
 		if ((uint32_t)o->device >= n) {
-			fprintf(stderr, "vkfwtest: device %d does not exist (%" PRIu32 " found)\n",
+			fprintf(stderr, "testGpuFwVulkan: device %d does not exist (%" PRIu32 " found)\n",
 				o->device, n);
 			free(devs);
 			return R_SETUP;
@@ -428,7 +428,7 @@ enum result vk_init(struct vk *v, const struct opts *o)
 	if (v->api > v->inst_api)
 		v->api = VK_MAKE_API_VERSION(0, VK_API_VERSION_MAJOR(v->inst_api),
 					     VK_API_VERSION_MINOR(v->inst_api), 0);
-	LOG(v, 1, "vkfwtest: Vulkan %u.%u (instance %u.%u, device %u.%u)\n",
+	LOG(v, 1, "testGpuFwVulkan: Vulkan %u.%u (instance %u.%u, device %u.%u)\n",
 	    VK_API_VERSION_MAJOR(v->api), VK_API_VERSION_MINOR(v->api),
 	    VK_API_VERSION_MAJOR(v->inst_api), VK_API_VERSION_MINOR(v->inst_api),
 	    VK_API_VERSION_MAJOR(v->props.apiVersion), VK_API_VERSION_MINOR(v->props.apiVersion));
@@ -439,7 +439,7 @@ enum result vk_init(struct vk *v, const struct opts *o)
 		v->subgroup.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SUBGROUP_PROPERTIES;
 		vkGetPhysicalDeviceProperties2(v->phys, &p2);
 	}
-	LOG(v, 1, "vkfwtest: device %d: %s\n", pick, v->props.deviceName);
+	LOG(v, 1, "testGpuFwVulkan: device %d: %s\n", pick, v->props.deviceName);
 
 	/* one queue family with graphics and compute (transfer is implied) */
 	VkQueueFamilyProperties qf[16];
@@ -456,7 +456,7 @@ enum result vk_init(struct vk *v, const struct opts *o)
 			break;
 		}
 	if (v->qfam == UINT32_MAX) {
-		fprintf(stderr, "vkfwtest: no graphics+compute queue family\n");
+		fprintf(stderr, "testGpuFwVulkan: no graphics+compute queue family\n");
 		return R_SKIP;
 	}
 
@@ -465,7 +465,7 @@ enum result vk_init(struct vk *v, const struct opts *o)
 	if (o->priority != PRIO_DEFAULT) {
 		r = create_device(v, o, true);
 		if (r != VK_SUCCESS)
-			LOG(v, 0, "vkfwtest: priority %d not available (VkResult %d), using the default\n",
+			LOG(v, 0, "testGpuFwVulkan: priority %d not available (VkResult %d), using the default\n",
 			    (int)o->priority, (int)r);
 	}
 	if (r != VK_SUCCESS)
@@ -560,7 +560,7 @@ static enum result alloc_bind(struct vk *v, VkDeviceMemory *m, VkMemoryRequireme
 	if (t < 0)
 		t = mem_type(v, req.memoryTypeBits, 0);
 	if (t < 0) {
-		fprintf(stderr, "vkfwtest: no memory type for bits 0x%" PRIx32 "\n",
+		fprintf(stderr, "testGpuFwVulkan: no memory type for bits 0x%" PRIx32 "\n",
 			req.memoryTypeBits);
 		return R_SETUP;
 	}
@@ -1352,7 +1352,7 @@ static void dump_images(struct vk *v, const char *what, const uint8_t *px, uint3
 		snprintf(name, sizeof(name), "%s-%s.ppm", base, kind[i]);
 		f[i] = fopen(name, "wb");
 		if (!f[i]) {
-			fprintf(stderr, "vkfwtest: cannot write %s\n", name);
+			fprintf(stderr, "testGpuFwVulkan: cannot write %s\n", name);
 			for (int j = 0; j < i; j++)
 				fclose(f[j]);
 			return;
@@ -1374,7 +1374,7 @@ static void dump_images(struct vk *v, const char *what, const uint8_t *px, uint3
 		}
 	for (int i = 0; i < 3; i++)
 		fclose(f[i]);
-	fprintf(stderr, "vkfwtest: wrote %s-{got,expected,diff}.ppm\n", base);
+	fprintf(stderr, "testGpuFwVulkan: wrote %s-{got,expected,diff}.ppm\n", base);
 }
 
 enum result check_rgba_step(struct vk *v, struct report *r, const char *what, const uint8_t *px,
@@ -1394,7 +1394,7 @@ enum result check_rgba_step(struct vk *v, struct report *r, const char *what, co
 			continue;
 		if (bad < 8 && v->verbose >= 0)
 			fprintf(stderr,
-				"vkfwtest: %s: (%" PRIu32 ",%" PRIu32 ") got %02x%02x%02x%02x"
+				"testGpuFwVulkan: %s: (%" PRIu32 ",%" PRIu32 ") got %02x%02x%02x%02x"
 				" expected %02x%02x%02x%02x\n",
 				what, x, y, p[0], p[1], p[2], p[3], e.r, e.g, e.b, e.a);
 		bad++;
@@ -1426,7 +1426,7 @@ enum result check_rgba_tol(struct vk *v, struct report *r, const char *what, con
 				continue;
 			if (bad < 8 && v->verbose >= 0)
 				fprintf(stderr,
-					"vkfwtest: %s: (%" PRIu32 ",%" PRIu32 ") got %02x%02x%02x%02x"
+					"testGpuFwVulkan: %s: (%" PRIu32 ",%" PRIu32 ") got %02x%02x%02x%02x"
 					" expected %02x%02x%02x%02x (+-%" PRIu32 ")\n",
 					what, x, y, p[0], p[1], p[2], p[3], e.r, e.g, e.b, e.a, tol);
 			bad++;

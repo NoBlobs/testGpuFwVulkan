@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Thalles Campagnani
 /*
- * vkfwtest: command line, test table and report.
+ * testGpuFwVulkan: command line, test table and report.
  *
- *   vkfwtest [options] <test|group:NAME>... | all | list
+ *   testGpuFwVulkan [options] <test|group:NAME>... | all | list
  *
  * Every test creates its own Vulkan device (unless --keep-device), runs,
  * checks its output on the CPU and destroys the device. The exit code is the
@@ -18,10 +18,10 @@
 #include <threads.h>
 #include <time.h>
 
-#include "vkfwtest.h"
+#include "testGpuFwVulkan.h"
 
-#ifndef VKFWTEST_VERSION
-#define VKFWTEST_VERSION "0.2"
+#ifndef TESTGPUFWVULKAN_VERSION
+#define TESTGPUFWVULKAN_VERSION "0.2"
 #endif
 
 struct test {
@@ -163,8 +163,8 @@ constexpr size_t MAX_RUN = 256;
 static void usage(FILE *f)
 {
 	fprintf(f,
-		"usage: vkfwtest [options] <test|group:NAME>... | all | list\n"
-		"  all runs every test except the hwr and prio groups (see 'vkfwtest list')\n"
+		"usage: testGpuFwVulkan [options] <test|group:NAME>... | all | list\n"
+		"  all runs every test except the hwr and prio groups (see 'testGpuFwVulkan list')\n"
 		"  groups: render second compute transfer texture sync memory robust power stress hwr prio\n"
 		"\n"
 		"  -f, --frames N         frames / rounds per test (default per test)\n"
@@ -241,7 +241,7 @@ static bool baseline_load(const char *path)
 	char line[256];
 
 	if (!f) {
-		fprintf(stderr, "vkfwtest: cannot open baseline %s\n", path);
+		fprintf(stderr, "testGpuFwVulkan: cannot open baseline %s\n", path);
 		return false;
 	}
 	while (fgets(line, sizeof(line), f)) {
@@ -256,7 +256,7 @@ static bool baseline_load(const char *path)
 			break;
 		if (strcmp(res, "PASS") && strcmp(res, "FAIL") && strcmp(res, "SKIP") &&
 		    strcmp(res, "TIMEOUT") && strcmp(res, "LOST") && strcmp(res, "ERROR")) {
-			fprintf(stderr, "vkfwtest: baseline %s: bad result '%s' for %s\n", path, res,
+			fprintf(stderr, "testGpuFwVulkan: baseline %s: bad result '%s' for %s\n", path, res,
 				name);
 			fclose(f);
 			return false;
@@ -529,12 +529,12 @@ int main(int argc, char **argv)
 		case 'j': o.json = true; break;
 		case 'v': o.verbose++; break;
 		case 'q': o.verbose = -1; break;
-		case 'V': printf("vkfwtest %s\n", VKFWTEST_VERSION); return 0;
+		case 'V': printf("testGpuFwVulkan %s\n", TESTGPUFWVULKAN_VERSION); return 0;
 		case 'h': usage(stdout); return 0;
 		default: usage(stderr); return R_SETUP;
 		}
 		if (!ok) {
-			fprintf(stderr, "vkfwtest: bad value for -%c: %s\n", c, optarg);
+			fprintf(stderr, "testGpuFwVulkan: bad value for -%c: %s\n", c, optarg);
 			return R_SETUP;
 		}
 	}
@@ -569,7 +569,7 @@ int main(int argc, char **argv)
 					any = true;
 				}
 			if (!any) {
-				fprintf(stderr, "vkfwtest: unknown group '%s'\n", argv[a] + 6);
+				fprintf(stderr, "testGpuFwVulkan: unknown group '%s'\n", argv[a] + 6);
 				return R_SETUP;
 			}
 			continue;
@@ -577,7 +577,7 @@ int main(int argc, char **argv)
 		const struct test *t = find(argv[a]);
 
 		if (!t) {
-			fprintf(stderr, "vkfwtest: unknown test '%s' (try 'vkfwtest list')\n", argv[a]);
+			fprintf(stderr, "testGpuFwVulkan: unknown test '%s' (try 'testGpuFwVulkan list')\n", argv[a]);
 			return R_SETUP;
 		}
 		add(run, &n, t);

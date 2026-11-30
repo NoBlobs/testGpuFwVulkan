@@ -9,7 +9,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "vkfwtest.h"
+#include "testGpuFwVulkan.h"
 
 constexpr uint32_t SZ = 8192;
 
@@ -93,7 +93,7 @@ enum result test_buffers(struct vk *v, const struct opts *o, struct report *r)
 		if (rb.map[i] == exp_b[i])
 			continue;
 		if (bad < 8 && v->verbose >= 0)
-			fprintf(stderr, "vkfwtest: buffers: byte %u got 0x%02x expected 0x%02x\n",
+			fprintf(stderr, "testGpuFwVulkan: buffers: byte %u got 0x%02x expected 0x%02x\n",
 				i, rb.map[i], exp_b[i]);
 		bad++;
 	}

@@ -11,7 +11,7 @@
  */
 #include <stdio.h>
 
-#include "vkfwtest.h"
+#include "testGpuFwVulkan.h"
 
 #include "rect.vert.h"
 #include "rect.frag.h"

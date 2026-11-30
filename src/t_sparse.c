@@ -10,7 +10,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "vkfwtest.h"
+#include "testGpuFwVulkan.h"
 
 enum result test_sparse(struct vk *v, const struct opts *o, struct report *r)
 {

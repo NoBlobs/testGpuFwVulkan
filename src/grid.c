@@ -5,7 +5,7 @@
  * of cells x cells quads (two triangles each), drawn with no vertex buffer.
  * Cell edges fall on pixel edges, so every pixel's colour is known exactly.
  */
-#include "vkfwtest.h"
+#include "testGpuFwVulkan.h"
 
 #include "grid.vert.h"
 #include "grid.frag.h"

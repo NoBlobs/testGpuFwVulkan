@@ -9,13 +9,13 @@ Shader caches
 =============
 
 On-disk shader caches can hand back a pipeline compiled earlier for the same
-SPIR-V. vkfwtest does not change them; set the variables yourself when a
+SPIR-V. testGpuFwVulkan does not change them; set the variables yourself when a
 cached pipeline must be ruled out:
 
 .. code-block:: sh
 
-   __GL_SHADER_DISK_CACHE=0 vkfwtest all            # NVIDIA
-   MESA_SHADER_CACHE_DISABLE=true vkfwtest all      # Mesa drivers
+   __GL_SHADER_DISK_CACHE=0 testGpuFwVulkan all            # NVIDIA
+   MESA_SHADER_CACHE_DISABLE=true testGpuFwVulkan all      # Mesa drivers
 
 On NVIDIA, the cache returned a ``compute-dims`` pipeline built without
 ``VK_PIPELINE_CREATE_DISPATCH_BASE_BIT``. The dispatch then ignored the base

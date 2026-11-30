@@ -13,7 +13,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "vkfwtest.h"
+#include "testGpuFwVulkan.h"
 
 #include "fill.comp.h"
 
@@ -174,7 +174,7 @@ static enum result indirect_dispatch(struct vk *v, struct report *r, uint32_t se
 		if (got == want)
 			continue;
 		if (bad < 8 && v->verbose >= 0)
-			fprintf(stderr, "vkfwtest: frame %u indirect dispatch: word %u got %08x"
+			fprintf(stderr, "testGpuFwVulkan: frame %u indirect dispatch: word %u got %08x"
 				" expected %08x\n", f, i, got, want);
 		bad++;
 	}

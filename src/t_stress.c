@@ -14,7 +14,7 @@
 #include <stdio.h>
 #include <threads.h>
 
-#include "vkfwtest.h"
+#include "testGpuFwVulkan.h"
 
 struct job {
 	const char *name;

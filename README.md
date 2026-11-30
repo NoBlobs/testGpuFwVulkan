@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- Copyright (C) 2026 Thalles Campagnani -->
 
-# vkfwtest
+# testGpuFwVulkan
 
 Headless Vulkan workloads that drive GPU firmware paths through a normal Vulkan driver.
 Every result is **checked on the CPU**, pixel by pixel or word by word.
@@ -26,7 +26,7 @@ Requirements: GCC with C23 (`-std=gnu23`, GCC ≥ 14), the Vulkan headers and lo
 time and embedded as `uint32_t` arrays, so the target needs no shader compiler.
 
 ```
-make                 # build/vkfwtest
+make                 # build/testGpuFwVulkan
 make CC=riscv64-linux-gnu-gcc PKG_CONFIG=riscv64-linux-gnu-pkg-config   # cross
 ```
 
@@ -36,7 +36,7 @@ types, and byte-wise checks.
 ## Usage
 
 ```
-vkfwtest [options] <test|group:NAME>... | all | list
+testGpuFwVulkan [options] <test|group:NAME>... | all | list
   all runs every test except hwr-* and prio-*
   groups: render second compute transfer texture sync memory robust power stress hwr prio
 
@@ -75,16 +75,16 @@ The render passes' dependency to `VK_SUBPASS_EXTERNAL` is enough by the Vulkan s
 line for each test that is better, worse or not in the file, plus a summary
 (`== baseline FILE: N same, N better, N worse, N not in it`). With a baseline, the exit code is
 0 unless some test is worse. `baselines/` holds the reference runs published in `docsClean`
-(`vkfwtest-results.md`):
+(`testGpuFwVulkan-results.md`):
 - `mainline-mesa-f7c93a1-manufacturer-fw-1.1.txt`: Linux `7.4.0-rc1-img` + Mesa `pvr`
   `f7c93a1352` + the manufacturer's open firmware v1.1;
 - `vendor-6.6.63-libVK_IMG.txt`: the vendor kernel, driver and closed firmware.
 
 ```
-vkfwtest -k -B baselines/mainline-mesa-f7c93a1-manufacturer-fw-1.1.txt all
+testGpuFwVulkan -k -B baselines/mainline-mesa-f7c93a1-manufacturer-fw-1.1.txt all
 ```
 
-**Vulkan versions.** vkfwtest requires only Vulkan 1.0. It asks for the instance version
+**Vulkan versions.** testGpuFwVulkan requires only Vulkan 1.0. It asks for the instance version
 the loader offers (falling back to 1.0 if the driver refuses) and uses the lower of the
 instance and device versions. Features of newer versions are used only when present, by core
 version or by extension; otherwise the test, or the part of it, reports `SKIP`. `--api X.Y`

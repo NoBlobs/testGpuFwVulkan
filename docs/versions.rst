@@ -5,7 +5,7 @@
 Tests by Vulkan version
 ==========================
 
-vkfwtest itself needs only **Vulkan 1.0**:
+testGpuFwVulkan itself needs only **Vulkan 1.0**:
 
 * **Instance version.** It asks for the version the loader offers, and retries with 1.0
   if the driver refuses.
@@ -23,12 +23,12 @@ full. Two notes say more:
   offers the extension;
 * **parts** — pieces of a test that need more, and are skipped otherwise.
 
-``--api X.Y`` caps the version vkfwtest asks for and uses, to see what a driver
+``--api X.Y`` caps the version testGpuFwVulkan asks for and uses, to see what a driver
 of that version runs:
 
 .. code-block:: sh
 
-   vkfwtest -k -A 1.0 all
+   testGpuFwVulkan -k -A 1.0 all
 
 Vulkan 1.0
 ==========
@@ -136,7 +136,7 @@ Measured
 ========
 
 On the development PC (NVIDIA GTX 1060, driver 1.4, all extensions present),
-``vkfwtest -k -A X.Y all`` gives:
+``testGpuFwVulkan -k -A X.Y all`` gives:
 
 .. list-table::
    :header-rows: 1

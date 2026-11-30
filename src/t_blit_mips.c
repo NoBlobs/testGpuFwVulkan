@@ -11,7 +11,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "vkfwtest.h"
+#include "testGpuFwVulkan.h"
 
 constexpr VkFormat FMT = VK_FORMAT_R8G8B8A8_UNORM;
 constexpr uint32_t W = 64;
@@ -173,7 +173,7 @@ enum result test_blit_mips(struct vk *v, const struct opts *o, struct report *r)
 			if (p[0] == e.r && p[1] == e.g && p[2] == e.b && p[3] == e.a)
 				continue;
 			if (bad < 8 && v->verbose >= 0)
-				fprintf(stderr, "vkfwtest: upscale 128x128: (%u,%u) got %02x%02x%02x%02x"
+				fprintf(stderr, "testGpuFwVulkan: upscale 128x128: (%u,%u) got %02x%02x%02x%02x"
 					" expected %02x%02x%02x%02x\n",
 					x, y, p[0], p[1], p[2], p[3], e.r, e.g, e.b, e.a);
 			bad++;

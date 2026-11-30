@@ -12,7 +12,7 @@
 #include <stdio.h>
 #include <time.h>
 
-#include "vkfwtest.h"
+#include "testGpuFwVulkan.h"
 
 #include "fullscreen.vert.h"
 #include "color.frag.h"
@@ -230,7 +230,7 @@ static enum result prio(struct vk *v, const struct opts *o, struct report *r, en
 	/* calibrate the low-priority job to about TARGET_MS */
 	for (;;) {
 		TRY(job_run(&jl, n, r, "calibration", &t));
-		LOG(v, 1, "vkfwtest: %s calibrate: n=%" PRIu32 " -> %.1f ms\n", kn[k], n, t);
+		LOG(v, 1, "testGpuFwVulkan: %s calibrate: n=%" PRIu32 " -> %.1f ms\n", kn[k], n, t);
 		if (t > 150.0 || n >= n_max / 4)
 			break;
 		n *= 4;

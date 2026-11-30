@@ -16,7 +16,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "vkfwtest.h"
+#include "testGpuFwVulkan.h"
 
 #include "tex2.comp.h"
 #include "tex2_extra.comp.h"

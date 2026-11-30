@@ -9,7 +9,7 @@
 #include <inttypes.h>
 #include <stdio.h>
 
-#include "vkfwtest.h"
+#include "testGpuFwVulkan.h"
 
 constexpr VkFormat FMT = VK_FORMAT_R8G8B8A8_UNORM;
 constexpr uint32_t CLEAR_DST = 0x44332211u;     /* bytes 11 22 33 44 */

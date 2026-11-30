@@ -10,7 +10,7 @@
  */
 #include <stdio.h>
 
-#include "vkfwtest.h"
+#include "testGpuFwVulkan.h"
 
 #include "fullscreen.vert.h"
 #include "pcolor.frag.h"

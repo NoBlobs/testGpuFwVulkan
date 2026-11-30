@@ -8,7 +8,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "vkfwtest.h"
+#include "testGpuFwVulkan.h"
 
 #include "fill.comp.h"
 
@@ -69,7 +69,7 @@ enum result test_precdm(struct vk *v, const struct opts *o, struct report *r)
 			if (got == want)
 				continue;
 			if (bad < 8 && v->verbose >= 0)
-				fprintf(stderr, "vkfwtest: dispatch %u: word %u got %08x expected %08x\n",
+				fprintf(stderr, "testGpuFwVulkan: dispatch %u: word %u got %08x expected %08x\n",
 					f, i, got, want);
 			bad++;
 		}

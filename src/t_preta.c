@@ -8,7 +8,7 @@
 #include <inttypes.h>
 #include <stdio.h>
 
-#include "vkfwtest.h"
+#include "testGpuFwVulkan.h"
 
 enum result test_preta(struct vk *v, const struct opts *o, struct report *r)
 {

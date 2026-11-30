@@ -10,7 +10,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "vkfwtest.h"
+#include "testGpuFwVulkan.h"
 
 static enum result make_img3d(struct vk *v, VkImage *im, uint32_t w, uint32_t h, uint32_t d,
 			      VkFormat fmt, VkImageUsageFlags usage)

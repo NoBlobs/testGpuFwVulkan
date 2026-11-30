@@ -14,7 +14,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "vkfwtest.h"
+#include "testGpuFwVulkan.h"
 
 #include "rect.vert.h"
 #include "rect.frag.h"
@@ -203,7 +203,7 @@ enum result test_queries(struct vk *v, const struct opts *o, struct report *r)
 					 t[0], t[1], ns);
 				return R_MISMATCH;
 			}
-			LOG(v, 1, "vkfwtest: queries: draw took %.3f ms by timestamps\n", ns / 1e6);
+			LOG(v, 1, "testGpuFwVulkan: queries: draw took %.3f ms by timestamps\n", ns / 1e6);
 		}
 	}
 	snprintf(r->detail, sizeof(r->detail),

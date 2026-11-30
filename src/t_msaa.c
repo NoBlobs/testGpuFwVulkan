@@ -15,7 +15,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "vkfwtest.h"
+#include "testGpuFwVulkan.h"
 
 #include "poly.vert.h"
 #include "poly.frag.h"
@@ -112,7 +112,7 @@ static enum result run_msaa_half(struct vk *v, struct report *r, uint32_t w, uin
 			if (p[0] == e.r && p[1] == e.g && p[2] == e.b && p[3] == e.a)
 				continue;
 			if (bad < 8 && v->verbose >= 0)
-				fprintf(stderr, "vkfwtest: %ux: (%u,%u) got %02x%02x%02x%02x"
+				fprintf(stderr, "testGpuFwVulkan: %ux: (%u,%u) got %02x%02x%02x%02x"
 					" expected %02x%02x%02x%02x\n",
 					n, x, y, p[0], p[1], p[2], p[3], e.r, e.g, e.b, e.a);
 			bad++;
@@ -341,7 +341,7 @@ enum result test_msaa(struct vk *v, const struct opts *o, struct report *r)
 					continue;
 				if (bad < 8 && v->verbose >= 0)
 					fprintf(stderr,
-						"vkfwtest: frame %u: (%u,%u) got %02x%02x%02x%02x expected"
+						"testGpuFwVulkan: frame %u: (%u,%u) got %02x%02x%02x%02x expected"
 						" %02x%02x%02x%02x\n",
 						f, x, y, p[0], p[1], p[2], p[3], e.r, e.g, e.b, e.a);
 				bad++;

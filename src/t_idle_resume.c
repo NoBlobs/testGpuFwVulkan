@@ -11,7 +11,7 @@
 #include <string.h>
 #include <time.h>
 
-#include "vkfwtest.h"
+#include "testGpuFwVulkan.h"
 
 static uint32_t detect_autosuspend_ms(void)
 {
@@ -159,7 +159,7 @@ enum result test_suspend_after(struct vk *v, const struct opts *o, struct report
 	if (!runtime_suspended(dir)) {
 		snprintf(r->detail, sizeof(r->detail),
 			 "still active %u ms after compute + sync (autosuspend %u ms)", waited, delay);
-		LOG(v, 0, "vkfwtest: suspend-after: %s/runtime_status is not suspended\n", dir);
+		LOG(v, 0, "testGpuFwVulkan: suspend-after: %s/runtime_status is not suspended\n", dir);
 		return R_MISMATCH;
 	}
 	/* and it must come back: one frame */
