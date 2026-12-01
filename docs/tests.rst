@@ -55,6 +55,9 @@ Render
    * - ``sizes``
      - render targets of 1×1, 7×5, 33×17, 97×61, 256×1, 1×256, 1000×3, 1920×1080, 4096×4096, plus a partial ``renderArea`` with LOAD
      - a unique per-pixel value everywhere; pixels outside the render area keep their colour
+   * - ``render-cread``
+     - the ``sizes`` render (1×1 to 256×256, ``-s`` for one size) read back by a compute shader (``imageLoad`` into a storage buffer) instead of ``vkCmdCopyImageToBuffer``, so no transfer (TQ) job runs
+     - every pixel; when ``sizes`` fails and this passes, the render is right and the transfer read-back is wrong
    * - ``vertex``
      - vertex and index buffers (16- and 32-bit indices, ``firstIndex``, ``vertexOffset``, ``firstInstance``), instancing, point and line lists
      - every pixel

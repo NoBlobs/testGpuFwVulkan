@@ -323,6 +323,7 @@ enum result test_zs_load(struct vk *v, const struct opts *o, struct report *r);
 enum result test_msaa(struct vk *v, const struct opts *o, struct report *r);
 enum result test_mrt(struct vk *v, const struct opts *o, struct report *r);
 enum result test_sizes(struct vk *v, const struct opts *o, struct report *r);
+enum result test_render_cread(struct vk *v, const struct opts *o, struct report *r);
 enum result test_vertex(struct vk *v, const struct opts *o, struct report *r);
 enum result test_indirect(struct vk *v, const struct opts *o, struct report *r);
 enum result test_queries(struct vk *v, const struct opts *o, struct report *r);

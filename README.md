@@ -142,6 +142,7 @@ On a mismatch, the first 8 wrong values are printed on stderr as `(x,y) got … 
 | `msaa` | 2×/4×/8× rendering resolved by a resolve attachment + depth resolve; a 4× triangle edge along the diagonal; the 4× sample positions measured with `gl_SamplePosition` | full pixels exact; 4× diagonal pixels equal the mix of the samples inside ±1; measured positions equal the standard ones when the device says so |
 | `mrt` | up to 8 colour attachments written by one subpass | every pixel of every attachment |
 | `sizes` | render targets of 1×1, 7×5, 33×17, 97×61, 256×1, 1×256, 1000×3, 1920×1080, 4096×4096, plus a partial `renderArea` with LOAD | a unique per-pixel value everywhere; pixels outside the render area keep their colour |
+| `render-cread` | the `sizes` render (1×1 to 256×256, `-s` for one size) read back by a compute shader (`imageLoad`) instead of `vkCmdCopyImageToBuffer`, so no transfer (TQ) job runs | every pixel; separates a wrong render from a wrong transfer read-back |
 | `vertex` | vertex and index buffers (16- and 32-bit indices, `firstIndex`, `vertexOffset`, `firstInstance`), instancing, point and line lists | every pixel |
 | `indirect` | `vkCmdDrawIndirect`, `vkCmdDrawIndexedIndirect`, multi-draw indirect (when supported), `vkCmdDispatchIndirect` | the drawn cells; the dispatched words, with a sentinel after them |
 | `queries` | occlusion queries (exact with `occlusionQueryPrecise`), read on the host and copied by the GPU; timestamps | 960 / 0 / 0 samples; increasing timestamps |

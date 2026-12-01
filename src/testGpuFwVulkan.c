@@ -21,7 +21,7 @@
 #include "testGpuFwVulkan.h"
 
 #ifndef TESTGPUFWVULKAN_VERSION
-#define TESTGPUFWVULKAN_VERSION "0.2"
+#define TESTGPUFWVULKAN_VERSION "0.3"
 #endif
 
 struct test {
@@ -55,6 +55,8 @@ static const struct test tests[] = {
 	  "up to 8 colour attachments written by one subpass" },
 	{ "sizes", nullptr, "render", test_sizes, true,
 	  "render targets from 1x1 to 4096x4096 (unique value per pixel) + partial render area" },
+	{ "render-cread", nullptr, "render", test_render_cread, true,
+	  "the sizes render read back by a compute shader instead of a transfer copy" },
 	{ "vertex", nullptr, "render", test_vertex, true,
 	  "vertex/index buffers (16/32-bit), instancing, points, lines" },
 	{ "indirect", nullptr, "render", test_indirect, true,

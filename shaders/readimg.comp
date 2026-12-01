@@ -1,0 +1,18 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Thalles Campagnani
+// Read an RGBA8 image into a buffer with imageLoad: a read-back that does not
+// go through the transfer queue (TQ), one invocation per pixel.
+#version 450
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(set = 0, binding = 0, rgba8) uniform readonly image2D img;
+layout(std430, set = 0, binding = 1) buffer O { uint px[]; } o;
+layout(push_constant) uniform PC { uint w; uint h; } pc;
+
+void main()
+{
+	uvec2 p = gl_GlobalInvocationID.xy;
+
+	if (p.x >= pc.w || p.y >= pc.h)
+		return;
+	o.px[p.y * pc.w + p.x] = packUnorm4x8(imageLoad(img, ivec2(p)));
+}
