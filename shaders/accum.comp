@@ -1,0 +1,14 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Thalles Campagnani
+// One step of an order-sensitive chain: data[id] = data[id] * a + c + step.
+// A lost, repeated or reordered submission changes the final value.
+#version 450
+layout(local_size_x = 64) in;
+layout(std430, set = 0, binding = 0) buffer B { uint data[]; } b;
+layout(push_constant) uniform PC { uint step; } pc;
+
+void main()
+{
+	uint id = gl_GlobalInvocationID.x;
+	b.data[id] = b.data[id] * 1664525u + 1013904223u + pc.step;
+}

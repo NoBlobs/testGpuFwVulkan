@@ -26,9 +26,18 @@ Source layout
    * - ``src/grid.c``
      - the tiled-triangle workload shared by ``pre-ta``, ``bigpb``,
        ``indirect``, ``prio-ta``
+   * - ``src/workload.c``
+     - ``struct wload``: compute, fragment, geometry and transfer jobs of a
+       chosen length, started on any device or queue without waiting and
+       checked later (``wl_init``, ``wl_start``, ``wl_finish``)
+   * - ``src/t_bench.c``
+     - the ``bench`` group and its integrity check; ``bench-recovery`` is in
+       ``src/t_hwr_more.c``
    * - ``src/t_*.c``
-     - one file per test (or per family: ``t_hwr.c``, ``t_prio.c``,
-       ``t_stress.c``)
+     - one file per test (or per family: ``t_hwr.c``, ``t_hwr_more.c``,
+       ``t_prio.c``, ``t_stress.c``, ``t_contexts.c``, ``t_neighbour.c``,
+       ``t_queue.c``,
+       ``t_vm.c``)
    * - ``shaders/*``
      - GLSL 450 sources; ``build/<name>.h`` holds the SPIR-V array
        ``spv_<name>`` (for example ``spv_grid_vert``)
@@ -42,8 +51,8 @@ required:
 * the instance asks for the version the loader offers (``--api`` can cap it),
   and retries with 1.0 if the driver refuses; ``v->api`` is the lower of the
   instance and device versions, and every 1.1+ call or feature is gated on it;
-* shaders are SPIR-V 1.0, except the subgroup shader (SPIR-V 1.3, run only on
-  1.1 devices);
+* shaders are SPIR-V 1.0, except those of ``subgroups`` and ``bda``
+  (SPIR-V 1.3, run only on 1.1 and 1.2 devices);
 
 * the physical device is ``--device N``, else the first whose name contains
   "PowerVR", else device 0;
@@ -52,7 +61,9 @@ required:
 * the optional features the tests use, enabled when present: precise
   occlusion queries, multi-draw indirect, fragment and vertex stores,
   depth clamp and bias clamp, ETC2, cube arrays, sample shading, anisotropy,
-  multiview, timeline semaphores; ``robustBufferAccess`` only on request;
+  multiview, timeline semaphores; ``robustBufferAccess``,
+  ``bufferDeviceAddress`` and a queue of a transfer-only family only on
+  request (``opts.robust``, ``opts.bda``, ``opts.xfer_queue``);
 * ``VK_EXT_shader_viewport_index_layer`` and other extensions when the
   device has them (flags such as ``has_output_layer``, ``has_timeline``);
 * the 1.3/1.4 items (``synchronization2``, dynamic rendering and its local

@@ -47,7 +47,7 @@ static enum result hwr_run(struct vk *v, const struct opts *o, struct report *r,
 	VkCommandBuffer cb;
 	VkFence fence;
 	enum result res;
-	uint32_t index = 0x3FFFFFF0u;           /* about 4 GiB past the buffer */
+	uint32_t index = FAR_WORD;
 	const char *what = lockup ? "lockup" : "page fault";
 
 	LOG(v, 0, "testGpuFwVulkan: hwr-%s: causing a GPU %s on purpose\n", lockup ? "lockup" : "fault",
@@ -254,7 +254,7 @@ enum result test_hwr_3d_fault(struct vk *v, const struct opts *o, struct report 
 	VkCommandBuffer cb;
 	VkFence fence;
 	enum result res;
-	uint32_t index = 0x3FFFFFF0u;
+	uint32_t index = FAR_WORD;
 
 	if (!v->feat.fragmentStoresAndAtomics) {
 		snprintf(r->detail, sizeof(r->detail), "fragmentStoresAndAtomics not supported");

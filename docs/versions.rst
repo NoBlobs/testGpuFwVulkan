@@ -65,11 +65,27 @@ skip just that part without them.
    * - ``sync``
      - timeline semaphores: 1.2; ``sync_file`` fences: 1.1 with
        ``VK_KHR_external_fence_fd``
-   * - ``idle-resume``, ``stress``, ``soak``, ``churn``
+   * - ``idle-resume``, ``stress``, ``soak``, ``churn``, ``submit-flood``,
+       ``contexts``, ``contexts-many``, ``pb-contexts``, ``kill-busy``
      - none
-   * - ``hwr-lockup``, ``hwr-fault``, ``hwr-frag``, ``hwr-3d-fault``
-     - none (fragment stores for the 3D fault)
-   * - ``prio-3d``, ``prio-ta``, ``prio-cdm``
+   * - ``partial-render``
+     - the multiview target: 1.1; the probe: fragment stores
+   * - ``overlap``
+     - the atomics variant: fragment stores
+   * - ``mmu-busy``
+     - the sparse part: the sparse-binding features
+   * - ``mmu-xfer``
+     - the sparse part: the sparse-binding features and ``sparseResidencyImage2D``
+   * - ``timestamp-load``
+     - ``timestampValidBits`` of the queue family
+   * - ``bench-*``
+     - none (``bench-partial`` needs fragment stores; ``bench-preempt`` uses
+       global priorities when it gets them)
+   * - ``xfer-async``
+     - its queue: a transfer-only family, else the main one
+   * - ``hwr-*``
+     - none (fragment stores for the fragment faults)
+   * - ``prio-3d``, ``prio-ta``, ``prio-cdm``, ``prio-mix``
      - the priorities: ``VK_KHR/EXT_global_priority`` (without it they run at
        the default priority)
    * - ``load-store-none``
@@ -95,8 +111,19 @@ Vulkan 1.1
 Vulkan 1.2
 ==========
 
-No test needs 1.2 as a whole. The 1.2 parts are timeline semaphores (in
-``sync``) and depth/stencil resolve (in ``msaa``).
+.. list-table::
+   :header-rows: 1
+   :widths: 22 78
+
+   * - Test
+     - Needs
+   * - ``bda``
+     - ``bufferDeviceAddress`` (SPIR-V 1.3)
+   * - ``late-signal``
+     - ``timelineSemaphore``
+
+The other 1.2 parts are timeline semaphores in ``sync`` and depth/stencil
+resolve in ``msaa``.
 
 Vulkan 1.3
 ==========

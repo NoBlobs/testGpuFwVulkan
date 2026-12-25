@@ -76,7 +76,7 @@ enum result test_idle_resume(struct vk *v, const struct opts *o, struct report *
  * The power directory of the GPU with runtime PM on (control = auto) and its
  * autosuspend delay; false if there is none (desktop GPUs often keep "on").
  */
-static bool pm_dir(char *dir, size_t n, uint32_t *delay_ms)
+bool pm_dir(char *dir, size_t n, uint32_t *delay_ms)
 {
 	static const char *const patterns[] = {
 		"/sys/bus/platform/devices/*.gpu/power",
@@ -117,7 +117,7 @@ static bool pm_dir(char *dir, size_t n, uint32_t *delay_ms)
 	return false;
 }
 
-static bool runtime_suspended(const char *dir)
+bool runtime_suspended(const char *dir)
 {
 	char path[512], st[32] = "";
 	FILE *f;

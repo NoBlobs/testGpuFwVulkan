@@ -12,8 +12,11 @@ Usage
 * a test name (or its alias, such as ``pre-3d``) runs that test;
 * ``group:NAME`` runs every test of a group: ``render``, ``compute``,
   ``transfer``, ``texture``, ``sync``, ``memory``, ``robust``,
-  ``power``, ``stress``, ``hwr``, ``prio``;
-* ``all`` runs every test except the ``hwr`` and ``prio`` groups;
+  ``power``, ``stress``, ``hwr``, ``prio``, ``bench``;
+* ``all`` runs every test that ``testGpuFwVulkan list`` does not mark
+  ``[not in all]`` (the ``hwr`` and ``bench`` groups, ``prio-3d``/``-ta``/``-cdm``,
+  ``mmu-busy``, ``mmu-xfer``, ``contexts-many``, ``kill-busy`` and
+  ``xfer-crowd`` are);
 * ``list`` prints the tests (with ``--json``, as a JSON array).
 
 Tests run in command-line order.

@@ -21,7 +21,7 @@
 #include "testGpuFwVulkan.h"
 
 #ifndef TESTGPUFWVULKAN_VERSION
-#define TESTGPUFWVULKAN_VERSION "0.3"
+#define TESTGPUFWVULKAN_VERSION "0.4"
 #endif
 
 struct test {
@@ -43,6 +43,8 @@ static const struct test tests[] = {
 	  "parameter-buffer stress: millions of triangles + D32 depth (--tris, default 4M)" },
 	{ "bigpb-layers", nullptr, "render", test_bigpb_layers, true,
 	  "bigpb in a 4-layer array: the grid on layer 0, clears on layers 1-3 (partial renders x RTA)" },
+	{ "partial-render", nullptr, "render", test_partial_render, true,
+	  "partial renders, detected, with loads, stencil, MSAA, 8 attachments, multiview, occlusion" },
 	{ "input-attach", nullptr, "render", test_input_attach, true,
 	  "two subpasses: subpass 1 reads colour + D32 depth of subpass 0 as input attachments" },
 	{ "rta", nullptr, "render", test_rta, true,
@@ -103,6 +105,10 @@ static const struct test tests[] = {
 	  "3D dispatch with vkCmdDispatchBase; the largest workgroup with a shared-memory reduction" },
 	{ "subgroups", nullptr, "compute", test_subgroups, true,
 	  "subgroup size, elect, ballot and arithmetic (when supported)" },
+	{ "bda", nullptr, "compute", test_bda, true,
+	  "buffer device addresses: linked lists on 3 devices, up to 256 invocations + barrier (1.2, optional)" },
+	{ "overlap", nullptr, "compute", test_overlap, true,
+	  "a render and a dispatch with nothing between them: plain, atomics, barrier, 60 varyings" },
 	/* transfer */
 	{ "xfer", nullptr, "transfer", test_xfer, true,
 	  "3D transfers: upload, offset copy, mirrored blit, MSAA resolve on NPOT and POT images" },
@@ -114,6 +120,12 @@ static const struct test tests[] = {
 	  "scaled LINEAR blits and a mip chain generated with blits" },
 	{ "image-copy", nullptr, "transfer", test_image_copy, true,
 	  "3D image, multi-layer and format-compatible (R32_UINT <-> RGBA8) copies" },
+	{ "xfer-async", nullptr, "transfer", test_xfer_async, true,
+	  "large copies next to other work, on the transfer-only queue family when there is one" },
+	{ "xfer-msaa", nullptr, "transfer", test_xfer_msaa, true,
+	  "transfers right after multisampled renders, on the same device and beside another one" },
+	{ "xfer-crowd", nullptr, "transfer", test_xfer_crowd, false,
+	  "[not in all] 12 devices with renders and transfers all the time (address-space slots)" },
 	/* texture */
 	{ "texture", nullptr, "texture", test_texture, true,
 	  "texture unit: NPOT, 4 address modes, 2 border colours, linear filter, 6 mip levels" },
@@ -124,16 +136,26 @@ static const struct test tests[] = {
 	  "semaphores between submissions and queues, timeline semaphores, events, 500 small submits" },
 	{ "sync2", nullptr, "sync", test_sync2, true,
 	  "vkQueueSubmit2 with semaphores and vkCmdPipelineBarrier2 (1.3, optional)" },
+	{ "submit-flood", nullptr, "sync", test_submit_flood, true,
+	  "1500 dependent submissions without waiting, among renders and copies" },
+	{ "timestamp-load", nullptr, "sync", test_timestamp_load, true,
+	  "timestamps around every kind of work: alone, next to a busy device, after idling" },
 	{ "memory", nullptr, "memory", test_memory, true,
 	  "a large allocation, many small ones, map/unmap in a loop" },
 	{ "sparse", nullptr, "memory", test_sparse, true,
 	  "sparse buffer binding and residency (when supported)" },
+	{ "mmu-busy", nullptr, "memory", test_mmu_busy, false,
+	  "[not in all] map, unmap and sparse-bind memory while long jobs run in the same address space" },
+	{ "mmu-xfer", nullptr, "memory", test_mmu_xfer, false,
+	  "[not in all] map, unmap and bind sparse images again while hundreds of small copies run" },
 	{ "robust", nullptr, "robust", test_robust, true,
 	  "robustBufferAccess: out-of-bounds reads stay in bounds or read zero, no fault" },
 	{ "idle-resume", nullptr, "power", test_idle_resume, true,
 	  "render, wait past the runtime-PM autosuspend, render again on the same device" },
 	{ "suspend-after", nullptr, "power", test_suspend_after, true,
 	  "compute + sync work, then the GPU must runtime-suspend, then render (skip without runtime PM)" },
+	{ "late-signal", nullptr, "power", test_late_signal, true,
+	  "renders whose colour output waits for the host while the GPU idles (timeline semaphore)" },
 	/* stress */
 	{ "stress", nullptr, "stress", test_stress, true,
 	  "4 threads / devices rendering, computing and copying at once" },
@@ -143,6 +165,16 @@ static const struct test tests[] = {
 	  "create and destroy 20 devices, each rendering and computing" },
 	{ "ctx-switch", nullptr, "stress", test_ctx_switch, true,
 	  "2 devices (2 firmware contexts): per round A renders, B renders or computes, queued together" },
+	{ "contexts", nullptr, "stress", test_contexts, true,
+	  "10 devices with every kind of work queued at once (recycled address-space slots)" },
+	{ "contexts-many", nullptr, "stress", test_contexts_many, false,
+	  "[not in all] 20 devices using all their queues: 80 or more firmware contexts" },
+	{ "prio-mix", nullptr, "stress", test_prio_mix, true,
+	  "6 devices of low, medium and high priority, every kind of work queued at once" },
+	{ "pb-contexts", nullptr, "stress", test_pb_contexts, true,
+	  "5 devices growing their parameter buffers at once (--tris, default 6M)" },
+	{ "kill-busy", nullptr, "stress", test_kill_busy, false,
+	  "[not in all] processes killed with work running and queued" },
 	/* disruptive / long */
 	{ "hwr-lockup", nullptr, "hwr", test_hwr_lockup, false,
 	  "[not in all] compute lockup -> device lost, then clean renders on new devices" },
@@ -152,12 +184,41 @@ static const struct test tests[] = {
 	  "[not in all] fragment-shader lockup -> device lost, then clean renders on new devices" },
 	{ "hwr-3d-fault", nullptr, "hwr", test_hwr_3d_fault, false,
 	  "[not in all] 3D-pipe MMU page fault -> device lost, then clean renders on new devices" },
+	{ "hwr-cs-fault", nullptr, "hwr", test_hwr_cs_fault, false,
+	  "[not in all] compute-shader page fault next to a working device and an idle one" },
+	{ "hwr-fs-fault", nullptr, "hwr", test_hwr_fs_fault, false,
+	  "[not in all] fragment-shader page fault next to a working device and an idle one" },
+	{ "hwr-geom-fault", nullptr, "hwr", test_hwr_geom_fault, false,
+	  "[not in all] vertex-shader page fault after 200K triangles, next to other devices" },
+	{ "hwr-xfer-fault", nullptr, "hwr", test_hwr_xfer_fault, false,
+	  "[not in all] page fault in a buffer copy, next to other devices" },
+	{ "hwr-geom-lockup", nullptr, "hwr", test_hwr_geom_lockup, false,
+	  "[not in all] endless vertex shader, next to other devices" },
+	{ "hwr-repeat", nullptr, "hwr", test_hwr_repeat, false,
+	  "[not in all] the four page faults in turn, twice, in one process" },
 	{ "prio-3d", nullptr, "prio", test_prio_3d, false,
 	  "[not in all] long LOW-priority fragment job vs HIGH-priority probes (preemption)" },
 	{ "prio-ta", nullptr, "prio", test_prio_ta, false,
 	  "[not in all] long LOW-priority geometry job vs HIGH-priority probes (preemption)" },
 	{ "prio-cdm", nullptr, "prio", test_prio_cdm, false,
 	  "[not in all] long LOW-priority compute job vs HIGH-priority probes (preemption)" },
+	/* times, from what depends most on the firmware to what depends on the hardware */
+	{ "bench-latency", nullptr, "bench", test_bench_latency, false,
+	  "[not in all] submission to fence of one tiny dispatch, render or copy" },
+	{ "bench-throughput", nullptr, "bench", test_bench_throughput, false,
+	  "[not in all] time per tiny job with a full queue" },
+	{ "bench-contexts", nullptr, "bench", test_bench_contexts, false,
+	  "[not in all] time per tiny dispatch alternating between 1 to 16 devices" },
+	{ "bench-preempt", nullptr, "bench", test_bench_preempt, false,
+	  "[not in all] latency of a HIGH-priority job, alone and behind a long LOW-priority one" },
+	{ "bench-recovery", nullptr, "hwr", test_bench_recovery, false,
+	  "[not in all] page fault to device lost, and to the next job of another device" },
+	{ "bench-wakeup", nullptr, "bench", test_bench_wakeup, false,
+	  "[not in all] a tiny job on a GPU that runtime PM powered off" },
+	{ "bench-partial", nullptr, "bench", test_bench_partial, false,
+	  "[not in all] time per million triangles below and above the partial-render limit" },
+	{ "bench-hw", nullptr, "bench", test_bench_hw, false,
+	  "[not in all] long jobs limited by the hardware: the control for the others" },
 };
 constexpr size_t NTESTS = sizeof(tests) / sizeof(tests[0]);
 constexpr size_t MAX_RUN = 256;
@@ -166,12 +227,12 @@ static void usage(FILE *f)
 {
 	fprintf(f,
 		"usage: testGpuFwVulkan [options] <test|group:NAME>... | all | list\n"
-		"  all runs every test except the hwr and prio groups (see 'testGpuFwVulkan list')\n"
-		"  groups: render second compute transfer texture sync memory robust power stress hwr prio\n"
+		"  all runs every test not marked '[not in all]' in 'testGpuFwVulkan list'\n"
+		"  groups: render second compute transfer texture sync memory robust power stress hwr prio bench\n"
 		"\n"
 		"  -f, --frames N         frames / rounds per test (default per test)\n"
 		"  -s, --size WxH         render target size (or N for NxN)\n"
-		"  -t, --tris N[K|M]      triangles (pre-ta, bigpb)\n"
+		"  -t, --tris N[K|M]      triangles (pre-ta, bigpb, partial-render, pb-contexts)\n"
 		"  -i, --iters N          LCG iterations per pixel / invocation\n"
 		"  -g, --groups N         compute workgroups (pre-cdm, indirect)\n"
 		"  -S, --seed N           pattern seed (default 1)\n"
@@ -183,7 +244,7 @@ static void usage(FILE *f)
 		"  -d, --device N         physical device index (default: first PowerVR, else 0)\n"
 		"  -K, --keep-device      run all the tests on one device (in order)\n"
 		"  -A, --api X.Y          use at most Vulkan X.Y (instance and device)\n"
-		"  -I, --idle-ms MS       idle-resume: idle time (default: autosuspend delay + 500)\n"
+		"  -I, --idle-ms MS       idle time of the power tests and timestamp-load\n"
 		"  -D, --dump DIR         write got/expected/diff PPM images of mismatches to DIR\n"
 		"  -B, --baseline FILE    compare each result with FILE (\"<test> <RESULT>\" lines);\n"
 		"                         the exit code then fails only when a test is worse\n"
@@ -211,7 +272,7 @@ static void list(bool json)
 			       tests[i].alias ? tests[i].alias : "", tests[i].group,
 			       tests[i].in_all ? "true" : "false", tests[i].desc);
 		else
-			printf("%-13s %-7s %-9s %s\n", tests[i].name,
+			printf("%-15s %-7s %-9s %s\n", tests[i].name,
 			       tests[i].alias ? tests[i].alias : "", tests[i].group, tests[i].desc);
 	}
 	if (json)
@@ -412,6 +473,8 @@ static enum result run_one(const struct test *t, const struct opts *o, uint32_t 
 		v->test = t->name;
 		r = t->fn(v, o, &rep);
 	}
+	if (r != R_PASS)
+		rep.nmetrics = 0;       /* times of a failed test mean nothing */
 	if (!shared || v->lost)
 		vk_fini(v);
 	atomic_store(&wd_deadline_ms, 0);
@@ -433,9 +496,27 @@ static enum result run_one(const struct test *t, const struct opts *o, uint32_t 
 		json_str(v->props.deviceName);
 		printf(",\"detail\":");
 		json_str(rep.detail);
+		for (uint32_t i = 0; i < rep.nmetrics; i++) {
+			const struct metric *m = &rep.metric[i];
+
+			printf("%s{\"name\":", i ? "," : ",\"metrics\":[");
+			json_str(m->name);
+			printf(",\"unit\":\"%s\",\"min\":%.3f,\"median\":%.3f,\"p95\":%.3f,\"n\":%" PRIu32
+			       "}%s", m->unit, m->min, m->median, m->p95, m->n,
+			       i + 1 == rep.nmetrics ? "]" : "");
+		}
 		printf("}\n");
 	} else {
-		printf("%-7s %-12s %9.1f ms  %s\n", result_name(r), t->name, ms, rep.detail);
+		printf("%-7s %-15s %9.1f ms  %s\n", result_name(r), t->name, ms, rep.detail);
+		if (rep.nmetrics) {
+			printf("        %-34s %11s %11s %11s\n", "", "min", "median", "p95");
+			for (uint32_t i = 0; i < rep.nmetrics; i++) {
+				const struct metric *m = &rep.metric[i];
+
+				printf("        %-34s %11.2f %11.2f %11.2f %s (%" PRIu32 ")\n", m->name,
+				       m->min, m->median, m->p95, m->unit, m->n);
+			}
+		}
 	}
 	fflush(stdout);
 	return r;

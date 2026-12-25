@@ -37,6 +37,9 @@ Render
    * - ``bigpb-layers``
      - ``bigpb`` in a 4-layer colour + ``D32`` array: the grid on layer 0, a clear of its own colour on layers 1-3; with render-target arrays the partial renders must keep every layer
      - layer 0 as ``bigpb``; layers 1-3 every pixel
+   * - ``partial-render``
+     - partial renders in every kind of target: cleared, loaded, 4× MSAA with resolve, the same loaded, up to 8 attachments, 2 multiview views; stencil and an occlusion query across them. A probe first raises the triangle count (from ``--tris``, 4 M; at most 24 M) until vertices of the last draw see what fragments of the first one wrote, which on a tile-based GPU means a partial render
+     - every pixel of every attachment and view: lost colour, depth or stencil each give wrong pixels; the exact sample count. The report says ``NO partial render seen`` when the probe never saw one
    * - ``input-attach``
      - one render pass with two subpasses (two HWRTData). Subpass 0: clear and a depth-tested rectangle. Subpass 1: reads colour + ``D32`` depth as input attachments
      - both colour attachments, every pixel
@@ -156,6 +159,12 @@ Compute
    * - ``subgroups``
      - compute subgroup size, ``subgroupElect``, ``subgroupBallot``, ``subgroupAdd`` (when supported)
      - every invocation
+   * - ``bda``
+     - buffer device addresses (1.2, optional): 3 devices walk linked lists of their own, likely at the same GPU addresses; the largest workgroup up to 256 with a ``barrier()``
+     - every word; another device's memory gives other values
+   * - ``overlap``
+     - a render and a dispatch with no dependency between them (two queues when available): plain, fragment atomics, a workgroup barrier, 60 varying components
+     - every pixel, word and workgroup sum; the exact number of atomic increments
 
 Transfer
 ========
@@ -182,6 +191,15 @@ Transfer
    * - ``image-copy``
      - 3D sub-volume, multi-layer 2D array, and format-compatible (``R32_UINT`` → ``RGBA8``) copies
      - every texel
+   * - ``xfer-async``
+     - 1024×1024 copies queued next to compute, fragment and geometry work, on the transfer-only queue family when there is one (then also a rendered image handed over to it), else on the second or only queue; the report says which
+     - every word and pixel
+   * - ``xfer-msaa``
+     - multisampled renders followed by ``xfer`` and ``sizes`` on the same device, then ``xfer`` next to a second device that always renders multisampled
+     - every byte of the transfers; one that keeps the sample positions of the render reads the wrong texels
+   * - ``xfer-crowd``
+     - **not in ``all``**. 12 devices, one thread each, with renders and transfers all the time: more address spaces than MMU slots
+     - every pixel and byte; names the device and the round that failed
 
 Textures
 ========
@@ -216,6 +234,12 @@ Synchronisation
    * - ``sync2``
      - ``vkQueueSubmit2`` with semaphores and ``vkCmdPipelineBarrier2`` (1.3 or ``VK_KHR_synchronization2``)
      - every word, in the order both barriers impose
+   * - ``submit-flood``
+     - 1500 dependent dispatches submitted without waiting (``--frames``), among renders and copies: the command rings wrap and fill up
+     - every word; a lost, repeated or reordered submission changes them
+   * - ``timestamp-load``
+     - timestamps around compute, fragment, geometry and transfer work: alone, next to a busy device, and after an idle time (``--idle-ms``, 700)
+     - in order; never longer than the CPU measured; the clock keeps running while idle
 
 Memory
 ======
@@ -233,6 +257,12 @@ Memory
    * - ``sparse``
      - sparse buffer binding and residency (``vkQueueBindSparse``) when supported
      - every word of the bound sparse page
+   * - ``mmu-busy``
+     - **not in ``all``**. buffers mapped, used and unmapped, and sparse pages moved (when supported), while a long dispatch and a long render run in the same address space: MMU cache maintenance during jobs
+     - the long jobs' output and every buffer used
+   * - ``mmu-xfer``
+     - **not in ``all``**. submissions of 108 copies to and from every level and layer of an image, while buffers are mapped and unmapped in the same address space; with sparse images, the memory of every block is bound again between two submissions: MMU cache maintenance during short transfer jobs
+     - every texel of every level and layer
 
 Robustness
 ==========
@@ -264,6 +294,9 @@ Power
    * - ``idle-resume``
      - render, wait past runtime-PM autosuspend delay (``--idle-ms`` or sysfs + 500 ms), render again on the same device
      - every pixel of both renders
+   * - ``late-signal``
+     - renders whose colour output waits for a timeline semaphore (1.2) that the host signals after 700 ms (``--idle-ms``): the GPU may power off between the geometry and its fragments, if the driver submits the geometry early
+     - every pixel; the fence must not signal before the semaphore
 
 Stress
 ======
@@ -287,6 +320,21 @@ Stress
    * - ``ctx-switch``
      - two devices (two firmware contexts); per round A renders and B renders or runs a dispatch, both queued before either is waited for
      - every pixel and word of every round
+   * - ``contexts``
+     - 10 devices, each with compute, fragment, geometry and transfer jobs queued at once: more address spaces than MMU slots
+     - every pixel and word; a job in the wrong address space gives another device's values
+   * - ``contexts-many``
+     - **not in ``all``**. the same with 20 devices and every queue of each: 80 firmware contexts or more (``--timeout``, 20 s)
+     - the same; names the device whose job never ended
+   * - ``prio-mix``
+     - 6 devices of LOW, MEDIUM and HIGH global priority (when allowed), with every kind of work queued at once
+     - every pixel and word
+   * - ``pb-contexts``
+     - 5 devices running ``bigpb`` at once (``--tris``, 6 M): several parameter buffers growing together, next to a device with long fragment jobs
+     - ``bigpb``'s and ``multiframe``'s checks
+   * - ``kill-busy``
+     - **not in ``all``**. 8 processes killed while their 12 long jobs run or wait: contexts removed with work in them
+     - another device's jobs after each; reports how many died before their work ended
 
 Hardware recovery (not in all)
 ==============================
@@ -302,7 +350,7 @@ Hardware recovery (not in all)
      - **not in ``all``**. A compute shader that spins forever. The submission must end in ``VK_ERROR_DEVICE_LOST`` (watchdog recovery); then ``multiframe`` and ``pre-cdm`` must pass on new devices, without reloading the driver
      - device lost, then the two tests
    * - ``hwr-fault``
-     - **not in ``all``**. A compute shader that writes and reads about 4 GiB beyond its storage buffer: an MMU page fault. Then the same recovery checks as ``hwr-lockup``
+     - **not in ``all``**. A compute shader that writes and reads 1 GiB beyond its storage buffer: an MMU page fault. Then the same recovery checks as ``hwr-lockup``
      - device lost, then the two tests
    * - ``hwr-frag``
      - **not in ``all``**. A fragment shader that spins forever. Must end in ``VK_ERROR_DEVICE_LOST``, then ``multiframe`` and ``pre-cdm`` must pass on new devices
@@ -310,6 +358,24 @@ Hardware recovery (not in all)
    * - ``hwr-3d-fault``
      - **not in ``all``**. A fragment shader that writes and reads far beyond its SSBO: a 3D-pipe MMU page fault. Then the same recovery checks
      - device lost, then the two tests
+   * - ``hwr-cs-fault``
+     - **not in ``all``**. a compute shader reaches 1 GiB past its buffer, while a neighbour device works in a loop and another is idle
+     - device lost for the guilty one only; at most one neighbour round wrong per failure, then right ones; the idle device and new ones work
+   * - ``hwr-fs-fault``
+     - **not in ``all``**. the same with a fragment shader, after 200 K triangles in the render
+     - the same
+   * - ``hwr-geom-fault``
+     - **not in ``all``**. the same with a vertex shader, after 200 K triangles: a fault in the geometry phase, with parameter-buffer pages in use
+     - the same
+   * - ``hwr-xfer-fault``
+     - **not in ``all``**. the same with a buffer copy whose source is out of range (invalid usage, on purpose)
+     - the same
+   * - ``hwr-geom-lockup``
+     - **not in ``all``**. the same with a vertex shader that never ends
+     - the same
+   * - ``hwr-repeat``
+     - **not in ``all``**. the four page faults in turn, twice, in one process
+     - the same after each failure
 
 Priority and preemption (not in all)
 ====================================
@@ -325,3 +391,57 @@ Priority and preemption (not in all)
      - **not in ``all``**. A long job calibrated to about 1.5 s on a LOW-priority device, while 10 short probes run on a HIGH-priority device
      - every output. It reports whether the probes were delayed; with ``--require-preempt``, a delay is a failure
 
+Benchmarks (not in all)
+=======================
+
+Times, ordered from what depends most on the firmware to what depends most on the
+hardware. Run them with ``group:bench``; ``bench-recovery`` is in the group ``hwr``,
+because it causes page faults. Every one works in this order:
+
+#. **Integrity check.** One job of every kind on each device used, and the jobs to
+   measure, run and compared with the expected output. Nothing is timed.
+#. **Measurement**, only if that passed. The clock covers just the submission and
+   the wait for its fence. Each sample is read back and checked with the clock
+   stopped.
+#. **The integrity check again.**
+
+A wrong value at any point fails the test, and no time is reported.
+
+The report has the minimum, the median and the 95th percentile (``metrics`` in
+``--json``). All are times: lower is better. ``--frames`` sets the number of samples.
+
+A time includes the driver and the kernel. To compare two firmwares, change only the
+firmware: the same kernel, Mesa, GPU clock and test version, and nothing else running.
+If ``bench-hw`` changes too, the clock changed and the other figures do not compare.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 18 52 30
+
+   * - Test
+     - Measured
+     - Depends on
+   * - ``bench-latency``
+     - submission to fence of one tiny dispatch, render or copy
+     - firmware: starting and ending a job
+   * - ``bench-throughput``
+     - time per tiny job with 250 to 500 of them queued
+     - firmware: the command rings and the next kick
+   * - ``bench-contexts``
+     - time per tiny dispatch, alternating between 1, 2, 4, 7, 8 and 16 devices
+     - firmware: context switches and MMU slot recycling
+   * - ``bench-preempt``
+     - a HIGH-priority job, alone and behind a long LOW-priority one; the detail says when priorities were not available
+     - firmware, when context switching is enabled; else the long job
+   * - ``bench-recovery``
+     - group ``hwr``, **disruptive**. From a page fault to ``VK_ERROR_DEVICE_LOST``, then to the end of another device's job
+     - firmware reset, and the kernel
+   * - ``bench-wakeup``
+     - a tiny job on a GPU that runtime PM powered off (``--idle-ms`` measures without confirming the power-off)
+     - firmware boot, and the kernel
+   * - ``bench-partial``
+     - time per million triangles with half and all of the count that gives a partial render; skipped when there is none, and on GPUs that are not tile-based
+     - hardware, and the firmware in the partial render
+   * - ``bench-hw``
+     - long compute, fragment, geometry and copy jobs of a fixed size
+     - hardware and its clock: the control for the others

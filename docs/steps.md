@@ -4,8 +4,8 @@
 # testGpuFwVulkan — what is left to implement
 
 State on 2026-11-27:
-- 57 tests (50 in `all`, 4 `hwr-*`, 3 `prio-*`);
-- 49 of the 50 tests of `all` pass on a desktop GPU (NVIDIA GTX 1060), `suspend-after` is
+- 88 tests (62 in `all`, 8 `bench-*`, 10 `hwr-*`, 3 `prio-*`, `mmu-busy`, `mmu-xfer`, `contexts-many`, `kill-busy`, `xfer-crowd`);
+- before version 0.4, 49 of the 50 tests of `all` passed on a desktop GPU (NVIDIA GTX 1060), `suspend-after` is
   skipped there (no runtime PM);
 - on the BXE-2-32 board, the failures point at firmware bugs, not at the harness.
 
@@ -121,6 +121,21 @@ Items are ordered by how much they help firmware work. Each new test keeps the r
 - [x] `ctx-switch`: two firmware contexts with interleaved renders and dispatches.
 - [x] `rta` step 6: a 6-view multiview draw puts geometry in every layer; `msaa` measures the
       sample positions.
+
+## 13. Firmware paths for Vulkan 1.4 (2026-12-24)
+
+- [x] `partial-render`: partial renders in every kind of target, with a probe that detects them.
+- [x] `contexts`, `contexts-many`, `prio-mix`, `pb-contexts`, `kill-busy`: many firmware contexts.
+- [x] `submit-flood`, `late-signal`, `timestamp-load`, `overlap`, `xfer-async`.
+- [x] `xfer-msaa`, `xfer-crowd`: transfers next to other work.
+- [x] `bda`, `mmu-busy`, `mmu-xfer`: address spaces.
+- [x] `hwr-cs-fault`, `hwr-fs-fault`, `hwr-geom-fault`, `hwr-xfer-fault`, `hwr-geom-lockup`,
+      `hwr-repeat`: failures of every kind of work, next to other devices.
+- [x] `bench-*`: times checked for integrity before, during and after.
+- [ ] Run all of them on the K1 and K3 boards, with the clean firmware and the patched Mesa.
+- [x] `hwr-fault` and `hwr-3d-fault` used the word index 0x3FFFFFF0, whose byte offset ends just
+      below 2^32 and can wrap to a valid address, so they could raise no fault. They use 1 GiB
+      now, as the other `hwr-*-fault` tests.
 
 ## Known limits of the current tests
 

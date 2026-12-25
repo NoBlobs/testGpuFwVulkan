@@ -7,7 +7,20 @@ Status and limits
 
 State on 2026-11-27:
 
-* 57 tests: 50 in ``all``, 4 ``hwr-*``, 3 ``prio-*``;
+* 88 tests since version 0.4 (2026-12-24): 62 in ``all``, 8 ``bench-*``, 10 ``hwr-*``,
+  ``prio-3d``/``-ta``/``-cdm``, ``mmu-busy``, ``mmu-xfer``, ``contexts-many``,
+  ``kill-busy`` and ``xfer-crowd``. On the
+  BXM-4-64 board the 61 tests that ``all`` had before ``xfer-msaa`` pass; ``xfer-msaa`` and
+  ``xfer-crowd`` have only run on an Intel UHD 620. Of the 20 tests added before them, on an
+  Intel UHD 620 and on llvmpipe (Mesa 25.0.7) the 14 that are not ``hwr-*``
+  pass (``mmu-xfer`` only on llvmpipe), and the 6 ``hwr-*`` ones were only run
+  with a simulated device loss;
+* ``hwr-fault`` and ``hwr-3d-fault`` reach 1 GiB past their buffer since
+  2026-12-24. The offset before, close to 4 GiB, could wrap to a valid address
+  and raise no fault. They have not run with the new one;
+* ``bench-*``: run only on the same two GPUs; ``bench-recovery`` only with a
+  simulated device loss, and ``bench-wakeup`` only with ``--idle-ms``;
+* the figures below are of version 0.3 and earlier, with 50 tests in ``all``;
 * on a desktop GPU (NVIDIA GTX 1060), 49 of the 50 tests of ``all`` pass and
   ``suspend-after`` is skipped (no runtime PM); the earlier 39 pass at every
   ``--api`` from 1.1 to 1.4, and 34 (5 skipped) at 1.0 (:doc:`versions`);
@@ -47,5 +60,9 @@ Known limits
   device has ``sampleRateShading`` and ``fragmentStoresAndAtomics``, else the
   standard table; with custom positions and no measurement it is skipped.
 * ``hwr-*``: never run on a GPU that drives a display.
+* ``xfer-async``: the hand-over between queue families only runs on a device
+  with a transfer-only family; no development machine had one.
+* ``late-signal``: whether the geometry reaches the GPU before the semaphore is
+  signalled depends on the driver; the test cannot tell.
 * Optional features (sparse binding, subgroups, ETC2/ASTC, push descriptors,
   dynamic rendering, ``sync_file``) are skipped where the device lacks them.

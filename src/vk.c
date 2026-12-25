@@ -77,6 +77,13 @@ static VkResult create_device(struct vk *v, const struct opts *o, bool with_prio
 		.queueCount = v->nqueues,
 		.pQueuePriorities = prios,
 	};
+	/* opts.xfer_queue: one more queue, of the transfer-only family */
+	VkDeviceQueueCreateInfo qs[2] = { [1] = {
+		.sType = VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO,
+		.queueFamilyIndex = v->xfam,
+		.queueCount = 1,
+		.pQueuePriorities = prios,
+	} };
 	const char *ext[24];
 	uint32_t next = 0, n = 0;
 	VkExtensionProperties *e;
@@ -209,6 +216,7 @@ static VkResult create_device(struct vk *v, const struct opts *o, bool with_prio
 	want.samplerAnisotropy = have.samplerAnisotropy;
 	want.sparseBinding = have.sparseBinding;
 	want.sparseResidencyBuffer = have.sparseResidencyBuffer;
+	want.sparseResidencyImage2D = have.sparseResidencyImage2D;
 	want.robustBufferAccess = o->robust && have.robustBufferAccess;
 	v->has_precise_occlusion = have.occlusionQueryPrecise;
 	v->has_multidraw = have.multiDrawIndirect;
@@ -290,6 +298,8 @@ static VkResult create_device(struct vk *v, const struct opts *o, bool with_prio
 		if (v->api >= VK_API_VERSION_1_2) {
 			e11.multiview = f11.multiview;
 			e12.timelineSemaphore = f12.timelineSemaphore;
+			e12.bufferDeviceAddress = o->bda && f12.bufferDeviceAddress;
+			v->has_bda = e12.bufferDeviceAddress;
 			v->has_multiview = f11.multiview;
 			v->has_timeline = f12.timelineSemaphore;
 			ECHAIN(e11);
@@ -336,11 +346,13 @@ static VkResult create_device(struct vk *v, const struct opts *o, bool with_prio
 #undef QCHAIN
 #undef ECHAIN
 	void *chain = e_head;
+
+	qs[0] = q;
 	VkDeviceCreateInfo dci = {
 		.sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO,
 		.pNext = chain,
-		.queueCreateInfoCount = 1,
-		.pQueueCreateInfos = &q,
+		.queueCreateInfoCount = v->xfam != UINT32_MAX ? 2 : 1,
+		.pQueueCreateInfos = qs,
 		.enabledExtensionCount = next,
 		.ppEnabledExtensionNames = ext,
 		.pEnabledFeatures = &want,
@@ -455,6 +467,13 @@ enum result vk_init(struct vk *v, const struct opts *o)
 			v->has_sparse_queue = (qf[i].queueFlags & VK_QUEUE_SPARSE_BINDING_BIT) != 0;
 			break;
 		}
+	v->xfam = UINT32_MAX;
+	for (uint32_t i = 0; o->xfer_queue && i < nq; i++)
+		if (qf[i].queueCount && (qf[i].queueFlags & VK_QUEUE_TRANSFER_BIT) &&
+		    !(qf[i].queueFlags & (VK_QUEUE_GRAPHICS_BIT | VK_QUEUE_COMPUTE_BIT))) {
+			v->xfam = i;
+			break;
+		}
 	if (v->qfam == UINT32_MAX) {
 		fprintf(stderr, "testGpuFwVulkan: no graphics+compute queue family\n");
 		return R_SKIP;
@@ -467,6 +486,7 @@ enum result vk_init(struct vk *v, const struct opts *o)
 		if (r != VK_SUCCESS)
 			LOG(v, 0, "testGpuFwVulkan: priority %d not available (VkResult %d), using the default\n",
 			    (int)o->priority, (int)r);
+		v->has_prio = r == VK_SUCCESS;
 	}
 	if (r != VK_SUCCESS)
 		VK_CHECK(v, create_device(v, o, false));
@@ -480,6 +500,11 @@ enum result vk_init(struct vk *v, const struct opts *o)
 		.queueFamilyIndex = v->qfam,
 	};
 	VK_CHECK(v, vkCreateCommandPool(v->dev, &pci, nullptr, &v->pool));
+	if (v->xfam != UINT32_MAX) {
+		vkGetDeviceQueue(v->dev, v->xfam, 0, &v->xqueue);
+		pci.queueFamilyIndex = v->xfam;
+		VK_CHECK(v, vkCreateCommandPool(v->dev, &pci, nullptr, &v->xpool));
+	}
 	VkFenceCreateInfo fci = { .sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO };
 	VK_CHECK(v, vkCreateFence(v->dev, &fci, nullptr, &v->fence));
 	return R_PASS;
@@ -534,6 +559,8 @@ void vk_fini(struct vk *v)
 			vkDestroyFence(v->dev, v->fence, nullptr);
 		if (v->pool)
 			vkDestroyCommandPool(v->dev, v->pool, nullptr);
+		if (v->xpool)
+			vkDestroyCommandPool(v->dev, v->xpool, nullptr);
 		vkDestroyDevice(v->dev, nullptr);
 	}
 	if (v->inst)

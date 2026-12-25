@@ -48,6 +48,8 @@ struct opts {
 	uint32_t idle_ms;       /* idle-resume: idle time (0: autosuspend delay + margin) */
 	uint32_t bench;         /* run each test N times and print timings */
 	bool robust;            /* enable robustBufferAccess (internal) */
+	bool bda;               /* enable bufferDeviceAddress (internal) */
+	bool xfer_queue;        /* also create a queue of a transfer-only family (internal) */
 	uint32_t max_api;       /* --api: highest version to ask for and use (0: no cap) */
 };
 
@@ -97,6 +99,12 @@ struct vk {
 	/* 1.3 / 1.4 features, by core version or extension, only when present */
 	bool has_sync2, has_local_read, has_index8, has_divisor, has_divisor_zero;
 	bool has_load_none, has_store_none;
+	bool has_bda;                   /* only with opts.bda */
+	bool has_prio;                  /* got the global priority of opts.priority */
+	/* only with opts.xfer_queue, and when there is a transfer-only family */
+	VkQueue xqueue;
+	uint32_t xfam;
+	VkCommandPool xpool;
 	VkPhysicalDeviceSubgroupProperties subgroup;
 	const char *dump;               /* --dump directory, or null */
 	const char *test;               /* name of the running test (dump file names) */
@@ -105,12 +113,23 @@ struct vk {
 	int nobjs;
 };
 
+/* A measured time (bench group): lower is always better. */
+struct metric {
+	char name[40];
+	const char *unit;
+	double min, median, p95;
+	uint32_t n;             /* samples */
+};
+constexpr uint32_t MAX_METRICS = 16;
+
 /* What a test reports besides its result. */
 struct report {
 	uint32_t frames;
 	uint64_t checked;       /* values compared */
 	uint64_t mismatches;
 	char detail[192];
+	struct metric metric[MAX_METRICS];
+	uint32_t nmetrics;
 };
 
 [[nodiscard]] enum result vk_init(struct vk *v, const struct opts *o);
@@ -245,6 +264,12 @@ struct gfx_desc {
 [[nodiscard]] enum result compute_pipeline(struct vk *v, const uint32_t *code, size_t size,
 					   uint32_t pc_size, const struct buf *ssbo,
 					   VkPipelineLayout *l, VkPipeline *p, VkDescriptorSet *set);
+/*
+ * hwr-*: the word index that a guilty shader uses, 1 GiB past its buffer. The byte
+ * offset must stay below 2^32: one that does not fit in 32 bits can wrap around to a
+ * valid address, and then nothing fails.
+ */
+constexpr uint32_t FAR_WORD = 0x10000000u;
 double now_ms(void);
 /* Descriptor set layout + pool + one set for `n` bindings. */
 [[nodiscard]] enum result desc_create(struct vk *v, const VkDescriptorSetLayoutBinding *b,
@@ -364,6 +389,36 @@ enum result test_second_barrier(struct vk *v, const struct opts *o, struct repor
 enum result test_hwr_frag(struct vk *v, const struct opts *o, struct report *r);
 enum result test_hwr_3d_fault(struct vk *v, const struct opts *o, struct report *r);
 enum result test_sparse(struct vk *v, const struct opts *o, struct report *r);
+enum result test_contexts(struct vk *v, const struct opts *o, struct report *r);
+enum result test_contexts_many(struct vk *v, const struct opts *o, struct report *r);
+enum result test_prio_mix(struct vk *v, const struct opts *o, struct report *r);
+enum result test_pb_contexts(struct vk *v, const struct opts *o, struct report *r);
+enum result test_kill_busy(struct vk *v, const struct opts *o, struct report *r);
+enum result test_submit_flood(struct vk *v, const struct opts *o, struct report *r);
+enum result test_late_signal(struct vk *v, const struct opts *o, struct report *r);
+enum result test_timestamp_load(struct vk *v, const struct opts *o, struct report *r);
+enum result test_overlap(struct vk *v, const struct opts *o, struct report *r);
+enum result test_partial_render(struct vk *v, const struct opts *o, struct report *r);
+enum result test_xfer_async(struct vk *v, const struct opts *o, struct report *r);
+enum result test_xfer_msaa(struct vk *v, const struct opts *o, struct report *r);
+enum result test_xfer_crowd(struct vk *v, const struct opts *o, struct report *r);
+enum result test_bda(struct vk *v, const struct opts *o, struct report *r);
+enum result test_mmu_busy(struct vk *v, const struct opts *o, struct report *r);
+enum result test_mmu_xfer(struct vk *v, const struct opts *o, struct report *r);
+enum result test_hwr_cs_fault(struct vk *v, const struct opts *o, struct report *r);
+enum result test_hwr_fs_fault(struct vk *v, const struct opts *o, struct report *r);
+enum result test_hwr_geom_fault(struct vk *v, const struct opts *o, struct report *r);
+enum result test_hwr_xfer_fault(struct vk *v, const struct opts *o, struct report *r);
+enum result test_hwr_geom_lockup(struct vk *v, const struct opts *o, struct report *r);
+enum result test_hwr_repeat(struct vk *v, const struct opts *o, struct report *r);
+enum result test_bench_latency(struct vk *v, const struct opts *o, struct report *r);
+enum result test_bench_throughput(struct vk *v, const struct opts *o, struct report *r);
+enum result test_bench_contexts(struct vk *v, const struct opts *o, struct report *r);
+enum result test_bench_preempt(struct vk *v, const struct opts *o, struct report *r);
+enum result test_bench_recovery(struct vk *v, const struct opts *o, struct report *r);
+enum result test_bench_wakeup(struct vk *v, const struct opts *o, struct report *r);
+enum result test_bench_partial(struct vk *v, const struct opts *o, struct report *r);
+enum result test_bench_hw(struct vk *v, const struct opts *o, struct report *r);
 
 /* grid.c: the tiled-triangle workload shared by pre-ta and bigpb */
 struct grid {
@@ -381,6 +436,69 @@ struct rgba grid_expect(uint32_t x, uint32_t y, const void *ctx);
 [[nodiscard]] enum result grid_pipeline(struct vk *v, VkPipeline *p, VkPipelineLayout *l,
 					VkRenderPass rp, bool depth);
 void grid_draw(VkCommandBuffer cb, VkPipelineLayout l, const struct grid *g, bool depth);
+
+/*
+ * workload.c: small jobs with exact results, one kind per kind of GPU work, that
+ * can be queued on several devices and queues at once and checked afterwards.
+ */
+enum wl_kind {
+	WL_CDM,                 /* compute: n LCG iterations per word */
+	WL_3D,                  /* a full-screen triangle: n LCG iterations per pixel */
+	WL_TA,                  /* geometry: about n tiny triangles */
+	WL_XFER,                /* buffer -> image -> buffer copies, n times */
+	WL_KINDS,
+};
+const char *wl_name(enum wl_kind k);
+
+struct wload {
+	struct vk *v;
+	enum wl_kind k;
+	uint32_t w, h, n, seed;
+	VkQueue queue;          /* v->queue and v->pool unless changed after wl_init */
+	VkCommandPool pool;
+	struct buf src, out;
+	struct img color;
+	VkRenderPass rp;
+	VkFramebuffer fb;
+	VkPipelineLayout layout;
+	VkPipeline pipe;
+	VkDescriptorSet set;
+	struct grid g;
+	VkCommandBuffer cb;
+	VkFence fence;          /* the job in flight, else null */
+};
+/* size x size pixels (or words); size must be a multiple of 16. */
+[[nodiscard]] enum result wl_init(struct wload *w, struct vk *v, enum wl_kind k, uint32_t size);
+/* Set the work amount and seed and clear the output; then record into any command buffer. */
+void wl_prepare(struct wload *w, uint32_t n, uint32_t seed);
+void wl_record(const struct wload *w, VkCommandBuffer cb, bool readback);
+[[nodiscard]] enum result wl_start(struct wload *w, uint32_t n, uint32_t seed);
+[[nodiscard]] enum result wl_finish(struct wload *w, struct report *r, const char *what);
+[[nodiscard]] enum result wl_check(struct wload *w, struct report *r, const char *what);
+/* A work amount that takes about `ms` milliseconds on an idle GPU. */
+[[nodiscard]] enum result wl_calibrate(struct wload *w, struct report *r, double ms, uint32_t *n);
+/* A command buffer of any pool, begun for one submission; and submission to any queue. */
+[[nodiscard]] enum result cmd_begin_on(struct vk *v, VkCommandPool pool, VkCommandBuffer *cb);
+[[nodiscard]] enum result cmd_submit_on(struct vk *v, VkQueue q, VkCommandBuffer cb, VkFence *fence);
+void sleep_for_ms(uint32_t ms);
+/*
+ * t_bench.c: one checked job of every kind on the device, never timed. A benchmark
+ * runs it before it starts the clock and again after it stopped it for good.
+ */
+[[nodiscard]] enum result bench_integrity(struct vk *v, struct report *r, const char *when);
+/* Sort the samples and add a metric to the report. */
+void metric_add(struct report *r, const char *name, const char *unit, double *sample, uint32_t n);
+/* t_idle_resume.c: the GPU's runtime-PM directory, and whether it is powered off. */
+bool pm_dir(char *dir, size_t n, uint32_t *delay_ms);
+bool runtime_suspended(const char *dir);
+/*
+ * t_partial.c: raise *tris until a w x h render pass with a depth buffer is cut
+ * short by a partial render (*seen), or up to 24M triangles.
+ */
+[[nodiscard]] enum result partial_probe(struct vk *v, uint32_t w, uint32_t h, uint64_t *tris,
+					bool *seen, struct report *r);
+/* The worse of two results: lost > timeout > mismatch > setup > skip > pass. */
+enum result worse(enum result a, enum result b);
 
 #define LOG(v, lvl, ...)                                                        \
 	do {                                                                    \

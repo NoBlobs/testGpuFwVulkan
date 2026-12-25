@@ -1,0 +1,28 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Thalles Campagnani
+// Buffer device addresses: invocation l walks l nodes of a linked list, shares
+// the value with its neighbour across a barrier and writes through a pointer.
+#version 450
+#extension GL_EXT_buffer_reference : require
+layout(local_size_x_id = 0) in;
+layout(constant_id = 0) const uint N = 64u;
+layout(buffer_reference) buffer Node;
+layout(std430, buffer_reference, buffer_reference_align = 16) readonly buffer Node {
+	Node next;
+	uint v;
+	uint pad;
+};
+layout(std430, buffer_reference, buffer_reference_align = 4) writeonly buffer Out { uint v[]; };
+layout(push_constant) uniform PC { Node head; Out dst; uint seed; } pc;
+shared uint s[N];
+
+void main()
+{
+	uint l = gl_LocalInvocationIndex, g = gl_WorkGroupID.x;
+	Node p = pc.head;
+	for (uint i = 0u; i < l; i++)
+		p = p.next;
+	s[l] = p.v;
+	barrier();
+	pc.dst.v[g * N + l] = s[l] * 1664525u + s[(l + 1u) % N] + pc.seed + g;
+}

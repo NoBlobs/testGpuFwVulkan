@@ -33,7 +33,7 @@ $(BUILD)/testGpuFwVulkan: $(OBJS)
 # Shaders target SPIR-V 1.0 (Vulkan 1.0), so nothing raises the required
 # version; only the ones listed here need SPIR-V 1.3 (Vulkan 1.1), and their
 # tests run only on 1.1 devices.
-SPV13 := sub.comp
+SPV13 := sub.comp bda.comp
 
 # shaders are embedded as uint32_t arrays: no shader compiler on the target
 $(BUILD)/%.h: shaders/% | $(BUILD)

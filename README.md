@@ -37,8 +37,8 @@ types, and byte-wise checks.
 
 ```
 testGpuFwVulkan [options] <test|group:NAME>... | all | list
-  all runs every test except hwr-* and prio-*
-  groups: render second compute transfer texture sync memory robust power stress hwr prio
+  all runs every test not marked '[not in all]' in 'testGpuFwVulkan list'
+  groups: render second compute transfer texture sync memory robust power stress hwr prio bench
 
   -f, --frames N         frames / rounds per test (default per test)
   -s, --size WxH         render target size (or N for NxN)
@@ -131,10 +131,13 @@ On a mismatch, the first 8 wrong values are printed on stderr as `(x,y) got … 
 | `local-read` | dynamic rendering local read (1.4 or `VK_KHR_dynamic_rendering_local_read`): one rendering, a draw, a by-region barrier, then the attachment read as an input attachment | both attachments, every pixel |
 | `vertex-ext` | 8-bit indices and instance-rate divisors including 0 (1.4, or `index_type_uint8` / `vertex_attribute_divisor` extensions) | every pixel |
 | `sync2` | `vkQueueSubmit2` with semaphores and `vkCmdPipelineBarrier2` (1.3 or `VK_KHR_synchronization2`) | every word, in the order both barriers impose |
+| `submit-flood` | 1500 dependent dispatches submitted without waiting (`--frames`), among renders and copies: the command rings wrap and fill up | every word; a lost, repeated or reordered submission changes them |
+| `timestamp-load` | timestamps around compute, fragment, geometry and transfer work: alone, next to a busy device, and after an idle time (`--idle-ms`, 700) | in order; never longer than the CPU measured; the clock keeps running while idle |
 | `pre-cdm` | compute dispatches (local size 64) | every word equals `lcg(id ^ seed, iters)` |
 | `xfer` | 3D-pipe transfers on a 137×91 (NPOT) and a 256×256 image: upload, copy with offsets onto a cleared image, mirrored 1:1 blit, 4× MSAA clear + resolve | every byte |
 | `bigpb` | parameter-buffer out-of-memory: millions of triangles (4 M by default) into 1024×1024 + `D32_SFLOAT` (stored), so free-list grows and partial renders happen | every pixel equals the **first** layer's colour (later layers are farther away), so a partial render that loses depth or colour fails |
 | `bigpb-layers` | `bigpb` in a 4-layer colour + `D32` array: the grid on layer 0, a clear of its own colour on layers 1-3, so with render-target arrays the partial renders must keep every layer | layer 0 as `bigpb`, layers 1-3 every pixel |
+| `partial-render` | partial renders in every kind of target: cleared, loaded, 4× MSAA with resolve, the same loaded, up to 8 attachments, 2 multiview views; stencil and an occlusion query across them. A probe first raises the triangle count (from `--tris`, 4 M; at most 24 M) until vertices of the last draw see what fragments of the first one wrote, which on a tile-based GPU means a partial render | every pixel of every attachment and view: lost colour, depth or stencil each give wrong pixels; the exact sample count. The report says `NO partial render seen` when the probe never saw one |
 | `input-attach` | one render pass with two subpasses (two HWRTData). Subpass 0: clear and a depth-tested rectangle. Subpass 1: reads colour + `D32` depth as input attachments | both colour attachments, every pixel |
 | `rta` | a 6-layer colour + `D32` render target (render-target arrays): the render pass clear, a draw without `gl_Layer` (layer 0 only), per-layer colour and depth `vkCmdClearAttachments`, one clear rect over layers 2-4, and, with `VK_EXT_shader_viewport_index_layer`, one `gl_Layer` draw per layer; then a `LOAD` pass that clears only layers 1 and 5, per-layer stencil (D24S8/D32S8), a 3D image viewed as a 6-layer 2D array (Vulkan 1.1), and a 6-view multiview draw (one colour per layer, on a fresh device) | every pixel, depth texel and stencil value of every layer; untouched layers keep their contents |
 | `texture` | texture unit: a 37×23 (NPOT) texture with REPEAT, MIRRORED_REPEAT, CLAMP_TO_EDGE, CLAMP_TO_BORDER (white, transparent), LINEAR halfway between texels, and 6 mip levels | every texel or border colour; the linear case allows ±1 |
@@ -153,14 +156,21 @@ On a mismatch, the first 8 wrong values are printed on stderr as `(x,y) got … 
 | `resources` | UBO, dynamic SSBO offset, `r32ui` storage image, uniform/storage texel buffers, buffer + image atomics, shared memory + `barrier()`, fragment `imageLoad`/`imageStore`, push descriptors | every word, texel and sentinel |
 | `compute-dims` | 3D `vkCmdDispatchBase` and largest 1D workgroup size (specialisation constant) with shared-memory reduction | every element of the 3D grid and every workgroup sum |
 | `subgroups` | compute subgroup size, `subgroupElect`, `subgroupBallot`, `subgroupAdd` (when supported) | every invocation |
+| `bda` | buffer device addresses (1.2, optional): 3 devices walk linked lists of their own, likely at the same GPU addresses; the largest workgroup up to 256 with a `barrier()` | every word; another device's memory gives other values |
+| `overlap` | a render and a dispatch with no dependency between them (two queues when available): plain, fragment atomics, a workgroup barrier, 60 varying components | every pixel, word and workgroup sum; the exact number of atomic increments |
 | `buffers` | `vkCmdFillBuffer`, `vkCmdUpdateBuffer`, `vkCmdCopyBuffer` (multiple regions, odd sizes/offsets, 1 B) | every byte |
 | `ds-copy` | `vkCmdClearDepthStencilImage` and depth/stencil image ↔ buffer copies | every texel |
 | `blit-mips` | scaled `VK_FILTER_LINEAR` blits (upscale/downscale) and 7-level mip-chain generation | every pixel (±1) |
 | `image-copy` | 3D sub-volume, multi-layer 2D array, and format-compatible (`R32_UINT` → `RGBA8`) copies | every texel |
+| `xfer-async` | 1024×1024 copies queued next to compute, fragment and geometry work, on the transfer-only queue family when there is one (then also a rendered image handed over to it), else on the second or only queue; the report says which | every word and pixel |
+| `xfer-msaa` | multisampled renders followed by `xfer` and `sizes` on the same device, then `xfer` next to a second device that always renders multisampled | every byte of the transfers; one that keeps the sample positions of the render reads the wrong texels |
+| `xfer-crowd` | **not in `all`**. 12 devices, one thread each, with renders and transfers all the time: more address spaces than MMU slots | every pixel and byte; names the device and the round that failed |
 | `texture2` | cube map + cube array, 3D, 2D array, shadow compare, `textureGather`, integer/float `texelFetch`, unnormalized coords, ETC2, ASTC 4×4, anisotropic sampler (when supported) | every probe |
 | `sync` | binary semaphores (multi-queue when available), timeline semaphores, host/GPU events, 500 small fence-synced submits, external `sync_file` fence export/import | every word |
 | `memory` | large device-local allocation (up to 64 MiB), 256 small allocations, 200 map/unmap cycles | every checked word |
 | `sparse` | sparse buffer binding and residency (`vkQueueBindSparse`) when supported | every word of the bound sparse page |
+| `mmu-busy` | **not in `all`**. buffers mapped, used and unmapped, and sparse pages moved (when supported), while a long dispatch and a long render run in the same address space: MMU cache maintenance during jobs | the long jobs' output and every buffer used |
+| `mmu-xfer` | **not in `all`**. submissions of 108 copies to and from every level and layer of an image, while buffers are mapped and unmapped in the same address space; with sparse images, the memory of every block is bound again between two submissions: MMU cache maintenance during short transfer jobs | every texel of every level and layer |
 | `robust` | `robustBufferAccess`: out-of-bounds read returns 0 or in-bounds data, out-of-bounds write discarded, no fault | all 16 words |
 | `second-same` | the **second render on a device**, one change at a time (group `second`): two renders into the same framebuffer, a new command buffer each | every pixel of both renders |
 | `second-resubmit` | one command buffer (a transfer clearing the image to magenta, then the render) submitted twice | the same |
@@ -172,15 +182,35 @@ On a mismatch, the first 8 wrong values are printed on stderr as `(x,y) got … 
 | `second-barrier` | the read-back copy also ordered by an explicit `vkCmdPipelineBarrier` | every pixel of both renders |
 | `suspend-after` | compute and sync work, then the GPU must runtime-suspend (sysfs `runtime_status`), then a render; skipped without runtime PM | suspended within the autosuspend delay + 3 s; every pixel |
 | `idle-resume` | render, wait past runtime-PM autosuspend delay (`--idle-ms` or sysfs + 500 ms), render again on the same device | every pixel of both renders |
+| `late-signal` | renders whose colour output waits for a timeline semaphore (1.2) that the host signals after 700 ms (`--idle-ms`): the GPU may power off between the geometry and its fragments, if the driver submits the geometry early | every pixel; the fence must not signal before the semaphore |
 | `stress` | four threads with a device each, running `multiframe`, `pre-ta`, `pre-cdm` and `xfer` at the same time | the four tests' own checks |
 | `soak` | one device running `multiframe` ×120, `pre-cdm` ×120, `pre-ta` ×20, `xfer` ×10 | the same |
 | `churn` | 20 devices created and destroyed, each with 2 frames and a dispatch | the same |
 | `ctx-switch` | two devices (two firmware contexts) per round: A renders, B renders or runs a dispatch, both queued before either is waited for | every pixel and word of every round |
+| `contexts` | 10 devices, each with compute, fragment, geometry and transfer jobs queued at once: more address spaces than MMU slots | every pixel and word; a job in the wrong address space gives another device's values |
+| `contexts-many` | **not in `all`**. the same with 20 devices and every queue of each: 80 firmware contexts or more (`--timeout`, 20 s) | the same; names the device whose job never ended |
+| `prio-mix` | 6 devices of LOW, MEDIUM and HIGH global priority (when allowed), with every kind of work queued at once | every pixel and word |
+| `pb-contexts` | 5 devices running `bigpb` at once (`--tris`, 6 M): several parameter buffers growing together, next to a device with long fragment jobs | `bigpb`'s and `multiframe`'s checks |
+| `kill-busy` | **not in `all`**. 8 processes killed while their 12 long jobs run or wait: contexts removed with work in them | another device's jobs after each; reports how many died before their work ended |
 | `hwr-lockup` | **not in `all`**. A compute shader that spins forever. The submission must end in `VK_ERROR_DEVICE_LOST` (watchdog recovery); then `multiframe` and `pre-cdm` must pass on new devices, without reloading the driver | device lost, then the two tests |
-| `hwr-fault` | **not in `all`**. A compute shader that writes and reads about 4 GiB beyond its storage buffer: an MMU page fault. Then the same recovery checks as `hwr-lockup` | device lost, then the two tests |
+| `hwr-fault` | **not in `all`**. A compute shader that writes and reads 1 GiB beyond its storage buffer: an MMU page fault. Then the same recovery checks as `hwr-lockup` | device lost, then the two tests |
 | `hwr-frag` | **not in `all`**. A fragment shader that spins forever. Must end in `VK_ERROR_DEVICE_LOST`, then `multiframe` and `pre-cdm` must pass on new devices | device lost, then the two tests |
 | `hwr-3d-fault` | **not in `all`**. A fragment shader that writes and reads far beyond its SSBO: a 3D-pipe MMU page fault. Then the same recovery checks | device lost, then the two tests |
+| `hwr-cs-fault` | **not in `all`**. a compute shader reaches 1 GiB past its buffer, while a neighbour device works in a loop and another is idle | device lost for the guilty one only; at most one neighbour round wrong per failure, then right ones; the idle device and new ones work |
+| `hwr-fs-fault` | **not in `all`**. the same with a fragment shader, after 200 K triangles in the render | the same |
+| `hwr-geom-fault` | **not in `all`**. the same with a vertex shader, after 200 K triangles: a fault in the geometry phase, with parameter-buffer pages in use | the same |
+| `hwr-xfer-fault` | **not in `all`**. the same with a buffer copy whose source is out of range (invalid usage, on purpose) | the same |
+| `hwr-geom-lockup` | **not in `all`**. the same with a vertex shader that never ends | the same |
+| `hwr-repeat` | **not in `all`**. the four page faults in turn, twice, in one process | the same after each failure |
 | `prio-3d`, `prio-ta`, `prio-cdm` | **not in `all`**. A long job calibrated to about 1.5 s on a LOW-priority device, while 10 short probes run on a HIGH-priority device | every output. It reports whether the probes were delayed; with `--require-preempt`, a delay is a failure |
+| `bench-latency` | **not in `all`**. submission to fence of one tiny dispatch, render or copy | time depends on: firmware: starting and ending a job |
+| `bench-throughput` | **not in `all`**. time per tiny job with 250 to 500 of them queued | time depends on: firmware: the command rings and the next kick |
+| `bench-contexts` | **not in `all`**. time per tiny dispatch, alternating between 1, 2, 4, 7, 8 and 16 devices | time depends on: firmware: context switches and MMU slot recycling |
+| `bench-preempt` | **not in `all`**. a HIGH-priority job, alone and behind a long LOW-priority one; the detail says when priorities were not available | time depends on: firmware, when context switching is enabled; else the long job |
+| `bench-recovery` | **not in `all`**. group `hwr`, **disruptive**. From a page fault to `VK_ERROR_DEVICE_LOST`, then to the end of another device's job | time depends on: firmware reset, and the kernel |
+| `bench-wakeup` | **not in `all`**. a tiny job on a GPU that runtime PM powered off (`--idle-ms` measures without confirming the power-off) | time depends on: firmware boot, and the kernel |
+| `bench-partial` | **not in `all`**. time per million triangles with half and all of the count that gives a partial render; skipped when there is none, and on GPUs that are not tile-based | time depends on: hardware, and the firmware in the partial render |
+| `bench-hw` | **not in `all`**. long compute, fragment, geometry and copy jobs of a fixed size | time depends on: hardware and its clock: the control for the others |
 
 All geometry is generated from `gl_VertexIndex`, with no vertex buffers. Cell edges fall on
 pixel edges, so every expected colour is exact.
@@ -189,7 +219,7 @@ The shaders' integer LCG (`--iters`) is checked with its closed form: the n-fold
 composition of the affine map, computed by squaring. Even jobs of hundreds of millions of
 iterations are checked exactly.
 
-**Do not run `hwr-lockup` or `hwr-fault` on a desktop GPU that drives your display**: the screen can
+**Do not run the `hwr-*` tests on a desktop GPU that drives your display**: the screen can
 freeze until the driver recovers.
 
 ## Clean-room note
