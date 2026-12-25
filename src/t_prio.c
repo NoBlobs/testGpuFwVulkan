@@ -207,7 +207,7 @@ static enum result prio(struct vk *v, const struct opts *o, struct report *r, en
 	uint32_t n = k == K_TA ? 2000 : k == K_3D ? 64 : 256;
 	uint32_t n_max = k == K_TA ? 20000000u : 100000000u;
 	uint32_t probe_n = k == K_TA ? 2 : 1;
-	double t = 0, alone = 0, sum = 0, worst = 0;
+	double t = 0, job_ms = 0, alone = 0, sum = 0, worst = 0;
 
 	(void)v;                /* two devices of their own */
 	ol.priority = PRIO_LOW;
@@ -238,7 +238,10 @@ static enum result prio(struct vk *v, const struct opts *o, struct report *r, en
 	{
 		double scaled = (double)n * TARGET_MS / (t > 1.0 ? t : 1.0);
 
+		uint32_t cal = n;
+
 		n = scaled > n_max ? n_max : scaled < 1 ? 1 : (uint32_t)scaled;
+		job_ms = t * n / cal;
 	}
 	for (uint32_t i = 0; i < 3; i++) {
 		double ms;
@@ -274,10 +277,11 @@ static enum result prio(struct vk *v, const struct opts *o, struct report *r, en
 	TRY(job_check(&jl, n, r, "long job"));
 	r->frames++;
 	/*
-	 * The probes overtook the long job if they were not held up by it: the
-	 * worst latency stays close to the latency on an idle GPU.
+	 * The probes overtook the long job if none waited for most of it. A GPU
+	 * finishes what it has started (tiles, tasks) before it switches, which
+	 * takes a small part of the long job: a quarter is far from both cases.
 	 */
-	bool overtook = worst <= alone * 10.0 + 20.0;
+	bool overtook = worst <= alone + job_ms / 4.0;
 	snprintf(r->detail, sizeof(r->detail),
 		 "%s: low job %.2f s (n=%" PRIu32 "); probe alone %.1f ms, during: avg %.1f worst %.1f"
 		 " ms; probes %s%s",

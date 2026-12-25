@@ -392,7 +392,7 @@ Priority and preemption (not in all)
      - Checked
    * - ``prio-3d``, ``prio-ta``, ``prio-cdm``
      - **not in ``all``**. A long job calibrated to about 1.5 s on a LOW-priority device, while 10 short probes run on a HIGH-priority device
-     - every output. It reports whether the probes were delayed; with ``--require-preempt``, a delay is a failure
+     - every output. It reports whether the probes were delayed; with ``--require-preempt``, a delay is a failure. Delayed: the worst probe waited for more than a quarter of the long job
 
 Benchmarks (not in all)
 =======================
