@@ -28,7 +28,7 @@ The PowerVR driver is not conformant, and refuses to start without:
 
 .. code-block:: sh
 
-   export VK_ICD_FILENAMES=/opt/mesa-pvr/share/vulkan/icd.d/powervr_mesa_icd.riscv64.json
+   export VK_DRIVER_FILES=/opt/mesa-pvr/share/vulkan/icd.d/powervr_mesa_icd.riscv64.json
    export PVR_I_WANT_A_BROKEN_VULKAN_DRIVER=1
 
 ``HIGH`` global priority needs privileges; without them the test notes the

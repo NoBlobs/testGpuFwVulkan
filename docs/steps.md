@@ -3,11 +3,7 @@
 
 # testGpuFwVulkan — what is left to implement
 
-State on 2026-11-27:
-- 88 tests (62 in `all`, 8 `bench-*`, 10 `hwr-*`, 3 `prio-*`, `mmu-busy`, `mmu-xfer`, `contexts-many`, `kill-busy`, `xfer-crowd`);
-- before version 0.4, 49 of the 50 tests of `all` passed on a desktop GPU (NVIDIA GTX 1060), `suspend-after` is
-  skipped there (no runtime PM);
-- on the BXE-2-32 board, the failures point at firmware bugs, not at the harness.
+The results of the runs are in [Status and limits](status.rst). What has no `[x]` is left.
 
 Items are ordered by how much they help firmware work. Each new test keeps the rules in
 [Writing a test](writing-tests.rst):
@@ -132,18 +128,8 @@ Items are ordered by how much they help firmware work. Each new test keeps the r
 - [x] `hwr-cs-fault`, `hwr-fs-fault`, `hwr-geom-fault`, `hwr-xfer-fault`, `hwr-geom-lockup`,
       `hwr-repeat`: failures of every kind of work, next to other devices.
 - [x] `bench-*`: times checked for integrity before, during and after.
-- [ ] Run all of them on the K1 and K3 boards, with the clean firmware and the patched Mesa.
+- [ ] Run the ones that are not in `all` on the BXM-4-64 board, with the free firmware and the
+      patched Mesa. (On the BXE-2-32 board they ran on 2026-12-25.)
 - [x] `hwr-fault` and `hwr-3d-fault` used the word index 0x3FFFFFF0, whose byte offset ends just
       below 2^32 and can wrap to a valid address, so they could raise no fault. They use 1 GiB
       now, as the other `hwr-*-fault` tests.
-
-## Known limits of the current tests
-
-- `rta`: the `gl_Layer` draw needs `VK_EXT_shader_viewport_index_layer`, which the
-  current PowerVR driver lacks. The 6-view multiview step gives every layer geometry instead.
-- `indirect`: the multi-draw part needs `multiDrawIndirect`.
-- `queries`: exact occlusion counts need `occlusionQueryPrecise`; without it only
-  zero / non-zero is checked.
-- `msaa`: without `sampleRateShading` and `fragmentStoresAndAtomics` the positions are not
-  measured, and with custom positions the diagonal is then skipped.
-- `hwr-*`: never run on a GPU that drives a display.

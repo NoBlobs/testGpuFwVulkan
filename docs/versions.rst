@@ -81,6 +81,8 @@ skip just that part without them.
    * - ``bench-*``
      - none (``bench-partial`` needs fragment stores; ``bench-preempt`` uses
        global priorities when it gets them)
+   * - ``xfer-msaa``, ``xfer-crowd``
+     - 4× multisampling, which every device has for some format
    * - ``xfer-async``
      - its queue: a transfer-only family, else the main one
    * - ``hwr-*``

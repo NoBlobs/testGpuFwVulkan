@@ -1,0 +1,61 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Thalles Campagnani
+# Build for x86-64 and riscv64, and run the tests on a software Vulkan driver.
+# The tests of the PowerVR GPUs need the boards: they don't run here.
+name: build
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["docs/**", "**.md"]
+  pull_request:
+    paths-ignore: ["docs/**", "**.md"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    container: debian:trixie        # GCC 14 and Mesa 25
+    timeout-minutes: 30
+    steps:
+      - name: Install the tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git gcc libc6-dev make \
+            pkg-config libvulkan-dev glslang-tools mesa-vulkan-drivers
+      - uses: actions/checkout@v4
+      - name: Build
+        run: make -j"$(nproc)"
+      # A correct Vulkan driver passes, so a failure here is a bug of the tests.
+      - name: Run on llvmpipe
+        run: |
+          export VK_DRIVER_FILES="$(ls /usr/share/vulkan/icd.d/lvp_icd*.json | head -n 1)"
+          build/testGpuFwVulkan -k -L 300 all
+
+  riscv64:
+    runs-on: ubuntu-latest
+    container: debian:trixie
+    timeout-minutes: 15
+    steps:
+      - name: Install the tools
+        run: |
+          dpkg --add-architecture riscv64
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git make pkg-config \
+            glslang-tools gcc-riscv64-linux-gnu libc6-dev-riscv64-cross libvulkan-dev:riscv64
+      - uses: actions/checkout@v4
+      - name: Build
+        run: |
+          export PKG_CONFIG_LIBDIR=/usr/lib/riscv64-linux-gnu/pkgconfig:/usr/share/pkgconfig
+          make -j"$(nproc)" CC=riscv64-linux-gnu-gcc BUILD=build-riscv64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: testGpuFwVulkan-riscv64
+          path: build-riscv64/testGpuFwVulkan

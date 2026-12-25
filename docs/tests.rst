@@ -360,7 +360,7 @@ Hardware recovery (not in all)
      - device lost, then the two tests
    * - ``hwr-cs-fault``
      - **not in ``all``**. a compute shader reaches 1 GiB past its buffer, while a neighbour device works in a loop and another is idle
-     - device lost for the guilty one only; at most one neighbour round wrong per failure, then right ones; the idle device and new ones work
+     - device lost for the guilty one; at most one neighbour round wrong, or reported as lost, per failure, then right ones; the idle device and new ones work
    * - ``hwr-fs-fault``
      - **not in ``all``**. the same with a fragment shader, after 200 K triangles in the render
      - the same

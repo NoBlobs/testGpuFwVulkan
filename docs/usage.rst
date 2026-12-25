@@ -10,7 +10,7 @@ Usage
    testGpuFwVulkan [options] <test|group:NAME>... | all | list
 
 * a test name (or its alias, such as ``pre-3d``) runs that test;
-* ``group:NAME`` runs every test of a group: ``render``, ``compute``,
+* ``group:NAME`` runs every test of a group: ``render``, ``second``, ``compute``,
   ``transfer``, ``texture``, ``sync``, ``memory``, ``robust``,
   ``power``, ``stress``, ``hwr``, ``prio``, ``bench``;
 * ``all`` runs every test that ``testGpuFwVulkan list`` does not mark
@@ -110,6 +110,22 @@ With ``--json``, each test prints:
 
 and the run ends with
 ``{"summary":{"pass":…,"fail":…,"timeout":…,"lost":…,"error":…,"skip":…,"code":…}}``.
+
+Reference runs
+==============
+
+``--baseline FILE`` compares the results with an earlier run. ``baselines/`` holds the
+runs published in ``docsClean``:
+
+* ``mainline-mesa-f7c93a1-manufacturer-fw-1.1.txt``: Linux ``7.4.0-rc1-img``, Mesa
+  ``pvr`` ``f7c93a1352`` and the firmware v1.1 of the manufacturer;
+* ``mainline-mesa-mod-*`` and ``mainline-mesa-pvr-bxe-2-32-*``: the same firmware with modified
+  versions of Mesa;
+* ``vendor-6.6.63-libVK_IMG.txt``: the kernel, driver and closed firmware of the vendor.
+
+.. code-block:: sh
+
+   testGpuFwVulkan -k -B baselines/mainline-mesa-f7c93a1-manufacturer-fw-1.1.txt all
 
 Exit codes
 ==========

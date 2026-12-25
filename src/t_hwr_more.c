@@ -10,10 +10,11 @@
  * bits can wrap around to a valid address, and then nothing fails.
  *
  * The guilty device must get VK_ERROR_DEVICE_LOST. Meanwhile a neighbour device
- * works in a loop. A job of it that runs when the GPU is reset may be lost, so
- * one wrong round per failure is allowed; it must never lose its device, and
- * its later rounds must be right. A third device, idle during the failures, and
- * new devices must work afterwards.
+ * works in a loop. The firmware discards a job of it that runs when the GPU is
+ * reset, so per failure one round may be wrong, or end in
+ * VK_ERROR_DEVICE_LOST with a driver that reports the discarded job. The
+ * neighbour then makes a new device, and its later rounds must be right. A third
+ * device, idle during the failures, and new devices must work afterwards.
  *
  * The render that fails in its geometry first draws 200000 triangles, so the
  * reset finds parameter-buffer pages in use.
@@ -47,9 +48,21 @@ struct neighbour {
 	struct wload w[WL_KINDS];
 	struct report r;
 	atomic_bool stop;
+	const struct opts *o;
 	atomic_uint rounds, bad, streak;        /* streak: right rounds since the last wrong one */
+	atomic_uint lost;                       /* of the bad ones, reported as a lost device */
 	_Atomic(enum result) fatal;
 };
+
+static enum result neighbour_init(struct neighbour *n)
+{
+	enum result res = vk_init(&n->v, n->o);
+
+	n->v.verbose = n->o->verbose > 0 ? n->o->verbose : -1;  /* one wrong round is allowed */
+	for (uint32_t k = 0; res == R_PASS && k < WL_KINDS; k++)
+		res = wl_init(&n->w[k], &n->v, k, 128);
+	return res;
+}
 
 static int neighbour_thread(void *arg)
 {
@@ -75,6 +88,14 @@ static int neighbour_thread(void *arg)
 		}
 		atomic_fetch_add(&n->bad, 1);
 		atomic_store(&n->streak, 0);
+		if (res == R_LOST) {
+			atomic_fetch_add(&n->lost, 1);
+			n->v.lost = true;       /* do not wait for it in vk_fini() */
+			vk_fini(&n->v);
+			res = neighbour_init(n);
+			if (res == R_PASS)
+				continue;
+		}
 		if (res != R_MISMATCH) {
 			atomic_store(&n->fatal, res);
 			return 0;
@@ -287,10 +308,8 @@ static enum result failures(struct vk *v, const struct opts *o, struct report *r
 	memset(&nb, 0, sizeof(nb));
 	/* the idle device has worked before, so its contexts exist during the failures */
 	CHECK(test_multiframe(v, &small, r));
-	res = vk_init(&nb.v, &small);
-	nb.v.verbose = o->verbose > 0 ? o->verbose : -1;        /* one wrong round is allowed */
-	for (uint32_t k = 0; res == R_PASS && k < WL_KINDS; k++)
-		res = wl_init(&nb.w[k], &nb.v, k, 128);
+	nb.o = &small;
+	res = neighbour_init(&nb);
 	if (res == R_PASS) {
 		started = thrd_create(&t, neighbour_thread, &nb) == thrd_success;
 		res = started ? R_PASS : R_SETUP;
@@ -334,9 +353,9 @@ static enum result failures(struct vk *v, const struct opts *o, struct report *r
 	CHECK(run_fresh(&small, test_multiframe, r));
 	CHECK(run_fresh(&small, test_precdm, r));
 	snprintf(r->detail, sizeof(r->detail),
-		 "%u x device lost (%s%s); neighbour: %u rounds, %u lost to the resets; idle and new "
-		 "devices work", n, fail_name[list[0]], n > 1 ? ", ..." : "",
-		 atomic_load(&nb.rounds), bad);
+		 "%u x device lost (%s%s); neighbour: %u rounds, %u lost to the resets (%u reported); "
+		 "idle and new devices work", n, fail_name[list[0]], n > 1 ? ", ..." : "",
+		 atomic_load(&nb.rounds), bad, atomic_load(&nb.lost));
 	return R_PASS;
 }
 
