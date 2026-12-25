@@ -5,54 +5,18 @@
 Status and limits
 =================
 
-Version 0.4 has 88 tests: 62 in ``all``, and 26 that have to be asked for by name or
+Version 0.4 has 89 tests: 63 in ``all``, and 26 that have to be asked for by name or
 by group (:doc:`usage`).
 
 Results
 =======
 
-``all``, on 2026-12-25 unless noted:
-
-.. list-table::
-   :header-rows: 1
-   :widths: 40 14 46
-
-   * - GPU and driver
-     - Result
-     - Notes
-   * - BXE-2-32 (SpacemiT K1), free firmware, Mesa ``pvr`` with the patches of
-       Imagination_Rogue
-     - 62 of 62
-     - 42 of 50 on 2026-11-27, before the patches
-   * - BXM-4-64, free firmware, the same Mesa
-     - 61 of 61
-     - 2026-12-24; ``xfer-msaa`` is newer and has not run there
-   * - llvmpipe (software)
-     - 61 of 62
-     - ``suspend-after`` is skipped: no runtime PM
-
-The tests that are not in ``all``:
-
-.. list-table::
-   :header-rows: 1
-   :widths: 40 60
-
-   * - Tests
-     - BXE-2-32
-   * - ``hwr-*`` (10) and ``bench-recovery``
-     - pass
-   * - ``prio-3d``, ``prio-ta``, ``prio-cdm``
-     - pass, but the probes are delayed: preemption needs an experimental patch of the
-       kernel. With ``--require-preempt`` they fail
-   * - @@REST@@
-     - @@RESTRES@@
-
-None of them has run on the BXM-4-64 board since 2026-12-24.
-
-The runs are described, with the versions of everything that took part, in the
+The results of each GPU, with the versions of everything that took part, are kept with the firmware, in the
 `acceptance tests of Imagination_Rogue
 <https://github.com/NoBlobs/Imagination_Rogue/blob/main/docs/acceptance-tests/testgpufwvulkan.rst>`__.
-``docs/steps.md`` has the work list.
+
+To check the program itself without a GPU, run it with llvmpipe (software): 62 of the 63 tests of ``all`` pass, and
+``suspend-after`` is skipped, because there is no runtime PM. ``docs/steps.md`` has the work list.
 
 Recovery: whose job is lost
 ===========================

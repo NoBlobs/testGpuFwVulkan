@@ -398,6 +398,7 @@ enum result test_submit_flood(struct vk *v, const struct opts *o, struct report 
 enum result test_late_signal(struct vk *v, const struct opts *o, struct report *r);
 enum result test_timestamp_load(struct vk *v, const struct opts *o, struct report *r);
 enum result test_overlap(struct vk *v, const struct opts *o, struct report *r);
+enum result test_alone(struct vk *v, const struct opts *o, struct report *r);
 enum result test_partial_render(struct vk *v, const struct opts *o, struct report *r);
 enum result test_xfer_async(struct vk *v, const struct opts *o, struct report *r);
 enum result test_xfer_msaa(struct vk *v, const struct opts *o, struct report *r);

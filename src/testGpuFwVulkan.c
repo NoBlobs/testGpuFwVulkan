@@ -109,6 +109,8 @@ static const struct test tests[] = {
 	  "buffer device addresses: linked lists on 3 devices, up to 256 invocations + barrier (1.2, optional)" },
 	{ "overlap", nullptr, "compute", test_overlap, true,
 	  "a render and a dispatch with nothing between them: plain, atomics, barrier, 60 varyings" },
+	{ "alone", nullptr, "compute", test_alone, true,
+	  "a dispatch with a workgroup barrier runs without a render beside it, and in time" },
 	/* transfer */
 	{ "xfer", nullptr, "transfer", test_xfer, true,
 	  "3D transfers: upload, offset copy, mirrored blit, MSAA resolve on NPOT and POT images" },

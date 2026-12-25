@@ -72,6 +72,8 @@ skip just that part without them.
      - the multiview target: 1.1; the probe: fragment stores
    * - ``overlap``
      - the atomics variant: fragment stores
+   * - ``alone``
+     - fragment stores
    * - ``mmu-busy``
      - the sparse part: the sparse-binding features
    * - ``mmu-xfer``

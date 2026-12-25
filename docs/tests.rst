@@ -165,6 +165,9 @@ Compute
    * - ``overlap``
      - a render and a dispatch with no dependency between them (two queues when available): plain, fragment atomics, a workgroup barrier, 60 varying components
      - every pixel, word and workgroup sum; the exact number of atomic increments
+   * - ``alone``
+     - a dispatch with a workgroup barrier next to one render and between 8 of them, with no dependency: drivers may ask the firmware to run it alone, and Mesa ``pvr`` does. Without a barrier, as the control
+     - fragments of the renders are counted when the dispatch starts and when it ends: the same number if it ran alone. Only the ``pvr`` driver fails on a difference
 
 Transfer
 ========

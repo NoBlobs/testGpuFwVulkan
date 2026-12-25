@@ -3,7 +3,7 @@
 
 # testGpuFwVulkan — what is left to implement
 
-The results of the runs are in [Status and limits](status.rst). What has no `[x]` is left.
+The results of the runs are in the [acceptance tests of Imagination_Rogue](https://github.com/NoBlobs/Imagination_Rogue/blob/main/docs/acceptance-tests/testgpufwvulkan.rst). What has no `[x]` is left.
 
 Items are ordered by how much they help firmware work. Each new test keeps the rules in
 [Writing a test](writing-tests.rst):
@@ -128,8 +128,6 @@ Items are ordered by how much they help firmware work. Each new test keeps the r
 - [x] `hwr-cs-fault`, `hwr-fs-fault`, `hwr-geom-fault`, `hwr-xfer-fault`, `hwr-geom-lockup`,
       `hwr-repeat`: failures of every kind of work, next to other devices.
 - [x] `bench-*`: times checked for integrity before, during and after.
-- [ ] Run the ones that are not in `all` on the BXM-4-64 board, with the free firmware and the
-      patched Mesa. (On the BXE-2-32 board they ran on 2026-12-25.)
 - [x] `hwr-fault` and `hwr-3d-fault` used the word index 0x3FFFFFF0, whose byte offset ends just
       below 2^32 and can wrap to a valid address, so they could raise no fault. They use 1 GiB
       now, as the other `hwr-*-fault` tests.

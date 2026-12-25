@@ -1,0 +1,21 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Thalles Campagnani
+// fill.comp's LCG. Meanwhile, watches the counter that atomfrag.frag increments:
+// lo and hi are its values before and after, over all of the invocations.
+#version 450
+layout(local_size_x = 64) in;
+layout(constant_id = 0) const bool BARRIER = false;
+layout(std430, set = 0, binding = 0) buffer B { uint count; uint lo; uint hi; uint sum; } b;
+layout(push_constant) uniform PC { uint seed; uint iters; } pc;
+
+void main()
+{
+	atomicMin(b.lo, atomicAdd(b.count, 0u));
+	if (BARRIER)
+		barrier();
+	uint x = gl_GlobalInvocationID.x ^ pc.seed;
+	for (uint i = 0u; i < pc.iters; i++)
+		x = x * 1664525u + 1013904223u;
+	atomicXor(b.sum, x);
+	atomicMax(b.hi, atomicAdd(b.count, 0u));
+}
