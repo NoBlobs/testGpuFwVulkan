@@ -204,6 +204,8 @@ static const struct test tests[] = {
 	  "[not in all] long LOW-priority geometry job vs HIGH-priority probes (preemption)" },
 	{ "prio-cdm", nullptr, "prio", test_prio_cdm, false,
 	  "[not in all] long LOW-priority compute job vs HIGH-priority probes (preemption)" },
+	{ "prio-cdm-shared", nullptr, "prio", test_prio_cdm_shared, false,
+	  "[not in all] as prio-cdm, thousands of workgroups with shared memory and barriers" },
 	/* times, from what depends most on the firmware to what depends on the hardware */
 	{ "bench-latency", nullptr, "bench", test_bench_latency, false,
 	  "[not in all] submission to fence of one tiny dispatch, render or copy" },

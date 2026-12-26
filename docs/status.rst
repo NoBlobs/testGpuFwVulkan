@@ -5,7 +5,7 @@
 Status and limits
 =================
 
-Version 0.4 has 89 tests: 63 in ``all``, and 26 that have to be asked for by name or
+Version 0.4 has 90 tests: 63 in ``all``, and 27 that have to be asked for by name or
 by group (:doc:`usage`).
 
 Results

@@ -393,6 +393,9 @@ Priority and preemption (not in all)
    * - ``prio-3d``, ``prio-ta``, ``prio-cdm``
      - **not in ``all``**. A long job calibrated to about 1.5 s on a LOW-priority device, while 10 short probes run on a HIGH-priority device
      - every output. It reports whether the probes were delayed; with ``--require-preempt``, a delay is a failure. Delayed: the worst probe waited for more than a quarter of the long job
+   * - ``prio-cdm-shared``
+     - **not in ``all``**. As ``prio-cdm``, but with thousands of short workgroups, shared memory, barriers and 128 bytes of push constants. A GPU that stores a dispatch between two workgroups must bring all of it back
+     - every output: each workgroup adds to a buffer, so one that is lost, runs twice or reads wrong constants changes a sum. The delays as above
 
 Benchmarks (not in all)
 =======================

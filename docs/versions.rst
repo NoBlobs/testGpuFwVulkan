@@ -89,7 +89,7 @@ skip just that part without them.
      - its queue: a transfer-only family, else the main one
    * - ``hwr-*``
      - none (fragment stores for the fragment faults)
-   * - ``prio-3d``, ``prio-ta``, ``prio-cdm``, ``prio-mix``
+   * - ``prio-3d``, ``prio-ta``, ``prio-cdm``, ``prio-cdm-shared``, ``prio-mix``
      - the priorities: ``VK_KHR/EXT_global_priority`` (without it they run at
        the default priority)
    * - ``load-store-none``

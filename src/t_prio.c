@@ -1,15 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Thalles Campagnani
 /*
- * prio-3d / prio-ta / prio-cdm (oracle stage F): a long job on a LOW-priority
+ * prio-3d / prio-ta / prio-cdm / prio-cdm-shared (oracle stage F): a long job on a LOW-priority
  * device while short probes run on a HIGH-priority device (two devices, so
  * two firmware contexts of different priority). The long job is calibrated to
  * about 1.5 s. Every output is checked; the probe latencies show whether the
  * firmware preempted (context switch) the long job. --require-preempt makes a
  * missing overtake a failure.
+ *
+ * prio-cdm has a few long workgroups. prio-cdm-shared has thousands of short
+ * ones, with shared memory, barriers and 128 bytes of push constants: a GPU
+ * that stores a dispatch between two workgroups must bring all of it back.
  */
 #include <inttypes.h>
 #include <stdio.h>
+#include <string.h>
 #include <time.h>
 
 #include "testGpuFwVulkan.h"
@@ -17,11 +22,13 @@
 #include "fullscreen.vert.h"
 #include "color.frag.h"
 #include "fill.comp.h"
+#include "prio_shared.comp.h"
 
-enum kind { K_3D, K_TA, K_CDM };
+enum kind { K_3D, K_TA, K_CDM, K_CDM_SHARED };
 
 constexpr double TARGET_MS = 1500.0;
 constexpr uint32_t PROBES = 10;
+constexpr uint32_t SHARED_WORDS = 4096;       /* as in prio_shared.comp */
 
 struct job {
 	struct vk *v;
@@ -46,6 +53,43 @@ struct color_pc {
 struct fill_pc {
 	uint32_t seed, iters;
 };
+
+/* The push constants of prio_shared.comp: 128 bytes, all of them used. */
+struct shared_pc {
+	uint32_t k[8][4];
+};
+
+static struct shared_pc shared_pc_of(uint32_t seed)
+{
+	struct shared_pc pc;
+
+	for (uint32_t i = 0; i < 32; i++)
+		pc.k[i / 4][i % 4] = lcg(seed * 977u + i, 3);
+	return pc;
+}
+
+/* What n workgroups of prio_shared.comp add to the words of the buffer. */
+static void shared_expect(uint32_t *sum, uint32_t n, uint32_t seed)
+{
+	struct shared_pc pc = shared_pc_of(seed);
+
+	memset(sum, 0, SHARED_WORDS * sizeof(*sum));
+	for (uint32_t g = 0; g < n; g++) {
+		uint32_t x[64], s[64];
+
+		for (uint32_t l = 0; l < 64; l++)
+			x[l] = (g * 64 + l) ^ pc.k[0][0];
+		for (uint32_t r = 0; r < 8; r++) {
+			const uint32_t *k = pc.k[r];
+
+			memcpy(s, x, sizeof(s));
+			for (uint32_t l = 0; l < 64; l++)
+				x[l] = lcg(s[(l + 17) & 63] + k[0] + (k[1] ^ l) + k[2] * 3 + (k[3] >> 1), 16);
+		}
+		for (uint32_t l = 0; l < 64; l++)
+			sum[(g * 64 + l) & (SHARED_WORDS - 1)] += x[l];
+	}
+}
 
 struct lcg_expect {
 	uint32_t iters, seed;
@@ -74,6 +118,11 @@ static enum result job_setup(struct job *j, struct vk *v, enum kind k, uint32_t 
 		return compute_pipeline(v, spv_fill_comp, sizeof(spv_fill_comp),
 					sizeof(struct fill_pc), &j->ssbo, &j->layout, &j->pipe, &j->set);
 	}
+	if (k == K_CDM_SHARED) {
+		CHECK(buf_create(v, &j->ssbo, SHARED_WORDS * 4, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, true));
+		return compute_pipeline(v, spv_prio_shared_comp, sizeof(spv_prio_shared_comp),
+					sizeof(struct shared_pc), &j->ssbo, &j->layout, &j->pipe, &j->set);
+	}
 	CHECK(img_create(v, &j->color, j->w, j->h, VK_FORMAT_R8G8B8A8_UNORM,
 			 VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT,
 			 VK_SAMPLE_COUNT_1_BIT));
@@ -95,12 +144,13 @@ static enum result job_setup(struct job *j, struct vk *v, enum kind k, uint32_t 
 	return gfx_pipeline(v, &j->pipe, &d);
 }
 
-/* Record the job with work amount n: LCG iterations (3D, CDM) or triangles (TA). */
+/* Record the job with work amount n: LCG iterations (3D, CDM), triangles (TA) or workgroups (CDM shared). */
 static enum result job_record(struct job *j, uint32_t n, VkCommandBuffer *cb)
 {
 	CHECK(cmd_begin(j->v, cb));
-	if (j->k == K_CDM) {
+	if (j->k == K_CDM || j->k == K_CDM_SHARED) {
 		struct fill_pc pc = { j->seed, n };
+		struct shared_pc spc = shared_pc_of(j->seed);
 		VkBufferMemoryBarrier hb = {
 			.sType = VK_STRUCTURE_TYPE_BUFFER_MEMORY_BARRIER,
 			.srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT,
@@ -114,8 +164,14 @@ static enum result job_record(struct job *j, uint32_t n, VkCommandBuffer *cb)
 		vkCmdBindPipeline(*cb, VK_PIPELINE_BIND_POINT_COMPUTE, j->pipe);
 		vkCmdBindDescriptorSets(*cb, VK_PIPELINE_BIND_POINT_COMPUTE, j->layout, 0, 1, &j->set,
 					0, nullptr);
-		vkCmdPushConstants(*cb, j->layout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(pc), &pc);
-		vkCmdDispatch(*cb, j->groups, 1, 1);
+		if (j->k == K_CDM_SHARED) {
+			memset(j->ssbo.map, 0, SHARED_WORDS * 4);
+			vkCmdPushConstants(*cb, j->layout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(spc), &spc);
+			vkCmdDispatch(*cb, n, 1, 1);
+		} else {
+			vkCmdPushConstants(*cb, j->layout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(pc), &pc);
+			vkCmdDispatch(*cb, j->groups, 1, 1);
+		}
 		vkCmdPipelineBarrier(*cb, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
 				     VK_PIPELINE_STAGE_HOST_BIT, 0, 0, nullptr, 1, &hb, 0, nullptr);
 		return R_PASS;
@@ -162,15 +218,20 @@ static enum result job_check(struct job *j, uint32_t n, struct report *r, const 
 
 		return check_rgba(j->v, r, what, j->rb.map, j->w, j->h, lcg_fn, &e);
 	}
-	uint32_t words = j->groups * 64;
+	static uint32_t sum[SHARED_WORDS];
+	bool shared = j->k == K_CDM_SHARED;
+	uint32_t words = shared ? SHARED_WORDS : j->groups * 64;
 	uint64_t bad = 0;
+
+	if (shared)
+		shared_expect(sum, n, j->seed);
 
 	for (uint32_t i = 0; i < words; i++) {
 		const uint8_t *p = j->ssbo.map + (size_t)i * 4;
 		uint32_t got = (uint32_t)p[0] | (uint32_t)p[1] << 8 | (uint32_t)p[2] << 16 |
 			       (uint32_t)p[3] << 24;
 
-		bad += got != lcg(i ^ j->seed, n);
+		bad += got != (shared ? sum[i] : lcg(i ^ j->seed, n));
 	}
 	r->checked += words;
 	r->mismatches += bad;
@@ -197,15 +258,16 @@ static enum result job_run(struct job *j, uint32_t n, struct report *r, const ch
 
 static enum result prio(struct vk *v, const struct opts *o, struct report *r, enum kind k)
 {
-	static const char *const kn[] = { "3D", "TA", "CDM" };
+	static const char *const kn[] = { "3D", "TA", "CDM", "CDM shared" };
 	struct opts ol = *o, oh = *o;
 	struct vk lo, hi;
 	struct job jl, jh;
 	enum result res;
 	uint32_t seed = OPT(o->seed, 1);
 	/* start amount and growth limit of the calibration */
-	uint32_t n = k == K_TA ? 2000 : k == K_3D ? 64 : 256;
-	uint32_t n_max = k == K_TA ? 20000000u : 100000000u;
+	uint32_t n = k == K_TA ? 2000 : k == K_CDM ? 256 : 64;
+	/* 65535: the maxComputeWorkGroupCount that every device has */
+	uint32_t n_max = k == K_TA ? 20000000u : k == K_CDM_SHARED ? 65535u : 100000000u;
 	uint32_t probe_n = k == K_TA ? 2 : 1;
 	double t = 0, job_ms = 0, alone = 0, sum = 0, worst = 0;
 
@@ -310,4 +372,9 @@ enum result test_prio_ta(struct vk *v, const struct opts *o, struct report *r)
 enum result test_prio_cdm(struct vk *v, const struct opts *o, struct report *r)
 {
 	return prio(v, o, r, K_CDM);
+}
+
+enum result test_prio_cdm_shared(struct vk *v, const struct opts *o, struct report *r)
+{
+	return prio(v, o, r, K_CDM_SHARED);
 }

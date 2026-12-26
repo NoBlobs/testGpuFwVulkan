@@ -1,0 +1,27 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Thalles Campagnani
+// Many short workgroups with shared memory, barriers and 128 bytes of push
+// constants. Each invocation adds its value to a word of the buffer, so a
+// workgroup that is lost, runs twice or reads wrong constants changes a sum.
+// The CPU does the same in job_check() of t_prio.c.
+#version 450
+layout(local_size_x = 64) in;
+layout(std430, set = 0, binding = 0) buffer B { uint data[4096]; } b;
+layout(push_constant) uniform PC { uvec4 k[8]; } pc;
+shared uint s[64];
+
+void main()
+{
+	uint i = gl_GlobalInvocationID.x, l = gl_LocalInvocationID.x;
+	uint x = i ^ pc.k[0].x;
+
+	for (uint r = 0u; r < 8u; r++) {
+		s[l] = x;
+		barrier();
+		x = s[(l + 17u) & 63u] + pc.k[r].x + (pc.k[r].y ^ l) + pc.k[r].z * 3u + (pc.k[r].w >> 1);
+		barrier();
+		for (uint n = 0u; n < 16u; n++)
+			x = x * 1664525u + 1013904223u;
+	}
+	atomicAdd(b.data[i & 4095u], x);
+}

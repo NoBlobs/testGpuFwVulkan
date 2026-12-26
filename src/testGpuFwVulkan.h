@@ -343,6 +343,7 @@ enum result test_hwr_lockup(struct vk *v, const struct opts *o, struct report *r
 enum result test_prio_3d(struct vk *v, const struct opts *o, struct report *r);
 enum result test_prio_ta(struct vk *v, const struct opts *o, struct report *r);
 enum result test_prio_cdm(struct vk *v, const struct opts *o, struct report *r);
+enum result test_prio_cdm_shared(struct vk *v, const struct opts *o, struct report *r);
 enum result test_texture(struct vk *v, const struct opts *o, struct report *r);
 enum result test_zs_load(struct vk *v, const struct opts *o, struct report *r);
 enum result test_msaa(struct vk *v, const struct opts *o, struct report *r);
