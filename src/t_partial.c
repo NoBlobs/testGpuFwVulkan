@@ -300,7 +300,7 @@ enum result partial_probe(struct vk *v, uint32_t w, uint32_t h, uint64_t *tris, 
 		vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_GRAPHICS, p0);
 		push_rect(cb, layout, -0.5f, 0, 0.0005f);
 		vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_GRAPHICS, pg);
-		grid_draw(cb, glayout, &g, true);
+		grid_draw(cb, glayout, &g, true, 1);
 		vkCmdBindDescriptorSets(cb, VK_PIPELINE_BIND_POINT_GRAPHICS, layout, 0, 1, &set, 0,
 					nullptr);
 		vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_GRAPHICS, p1);
@@ -490,7 +490,7 @@ static enum result run_variant(struct vk *v, struct report *r, const struct targ
 	vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_GRAPHICS, p_grid);
 	if (query)
 		vkCmdBeginQuery(cb, qp, 0, v->has_precise_occlusion ? VK_QUERY_CONTROL_PRECISE_BIT : 0);
-	grid_draw(cb, gl, &s.g, true);
+	grid_draw(cb, gl, &s.g, true, 1);
 	if (query)
 		vkCmdEndQuery(cb, qp, 0);
 	vkCmdSetViewport(cb, 0, 1, &full);

@@ -14,7 +14,7 @@ Usage
   ``transfer``, ``texture``, ``sync``, ``memory``, ``robust``,
   ``power``, ``stress``, ``hwr``, ``prio``, ``bench``;
 * ``all`` runs every test that ``testGpuFwVulkan list`` does not mark
-  ``[not in all]`` (the ``hwr`` and ``bench`` groups, ``prio-3d``/``-ta``/``-cdm``,
+  ``[not in all]`` (the ``hwr`` and ``bench`` groups, the group ``prio``,
   ``mmu-busy``, ``mmu-xfer``, ``contexts-many``, ``kill-busy`` and
   ``xfer-crowd`` are);
 * ``list`` prints the tests (with ``--json``, as a JSON array).

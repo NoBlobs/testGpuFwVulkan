@@ -234,7 +234,7 @@ void wl_record(const struct wload *w, VkCommandBuffer cb, bool readback)
 	vkCmdSetViewport(cb, 0, 1, &vp);
 	vkCmdSetScissor(cb, 0, 1, &sc);
 	if (w->k == WL_TA) {
-		grid_draw(cb, w->layout, &w->g, false);
+		grid_draw(cb, w->layout, &w->g, false, 1);
 	} else {
 		struct color_pc pc = { 0, w->n, w->seed };
 

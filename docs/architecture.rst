@@ -61,9 +61,9 @@ required:
 * the optional features the tests use, enabled when present: precise
   occlusion queries, multi-draw indirect, fragment and vertex stores,
   depth clamp and bias clamp, ETC2, cube arrays, sample shading, anisotropy,
-  multiview, timeline semaphores; ``robustBufferAccess``,
+  multiview, timeline semaphores; ``robustBufferAccess``, ``robustBufferAccess2``,
   ``bufferDeviceAddress`` and a queue of a transfer-only family only on
-  request (``opts.robust``, ``opts.bda``, ``opts.xfer_queue``);
+  request (``opts.robust``, ``opts.robust2``, ``opts.bda``, ``opts.xfer_queue``);
 * ``VK_EXT_shader_viewport_index_layer`` and other extensions when the
   device has them (flags such as ``has_output_layer``, ``has_timeline``);
 * the 1.3/1.4 items (``synchronization2``, dynamic rendering and its local

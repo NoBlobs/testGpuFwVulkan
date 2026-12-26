@@ -66,7 +66,7 @@ enum result test_bigpb(struct vk *v, const struct opts *o, struct report *r)
 		vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_GRAPHICS, pipe);
 		vkCmdSetViewport(cb, 0, 1, &vp);
 		vkCmdSetScissor(cb, 0, 1, &sc);
-		grid_draw(cb, layout, &g, true);
+		grid_draw(cb, layout, &g, true, 1);
 		vkCmdEndRenderPass(cb);
 		cmd_copy_to_buffer(cb, &color, &rb);
 		CHECK(cmd_submit_wait(v, cb));
@@ -158,7 +158,7 @@ enum result test_bigpb_layers(struct vk *v, const struct opts *o, struct report 
 		vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_GRAPHICS, pipe);
 		vkCmdSetViewport(cb, 0, 1, &vp);
 		vkCmdSetScissor(cb, 0, 1, &sc);
-		grid_draw(cb, layout, &g, true);
+		grid_draw(cb, layout, &g, true, 1);
 		for (uint32_t l = 1; l < BL; l++) {
 			struct rgba c;
 

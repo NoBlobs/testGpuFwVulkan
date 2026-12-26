@@ -87,17 +87,23 @@ enum result grid_pipeline(struct vk *v, VkPipeline *p, VkPipelineLayout *l, VkRe
 	return gfx_pipeline(v, p, &d);
 }
 
-void grid_draw(VkCommandBuffer cb, VkPipelineLayout l, const struct grid *g, bool depth)
+void grid_draw(VkCommandBuffer cb, VkPipelineLayout l, const struct grid *g, bool depth,
+	       uint32_t draws)
 {
 	struct grid_pc pc = { g->cells, g->layers, g->seed, depth };
 	uint64_t verts = grid_tris(g) * 3;
 
 	vkCmdPushConstants(cb, l, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0,
 			   sizeof(pc), &pc);
+	/* at least two triangles in each of the draws */
+	uint64_t per_draw = (verts / 6 + draws - 1) / draws * 6;
+
 	/* split very large draws to stay inside 32-bit vertex counts */
 	for (uint64_t first = 0; first < verts;) {
 		uint64_t n = verts - first;
 
+		if (n > per_draw)
+			n = per_draw;
 		if (n > 0x30000000ull)
 			n = 0x30000000ull;
 		vkCmdDraw(cb, (uint32_t)n, 1, (uint32_t)first, 0);

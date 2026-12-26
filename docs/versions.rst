@@ -80,6 +80,8 @@ skip just that part without them.
      - the sparse part: the sparse-binding features and ``sparseResidencyImage2D``
    * - ``timestamp-load``
      - ``timestampValidBits`` of the queue family
+   * - ``robust2``
+     - ``VK_EXT_robustness2`` with ``robustBufferAccess2``
    * - ``bench-*``
      - none (``bench-partial`` needs fragment stores; ``bench-preempt`` uses
        global priorities when it gets them)
@@ -89,7 +91,7 @@ skip just that part without them.
      - its queue: a transfer-only family, else the main one
    * - ``hwr-*``
      - none (fragment stores for the fragment faults)
-   * - ``prio-3d``, ``prio-ta``, ``prio-cdm``, ``prio-cdm-shared``, ``prio-mix``
+   * - ``prio-3d``, ``prio-ta``, ``prio-cdm``, ``prio-cdm-shared``, ``prio-layers``, ``prio-ta-draws``, ``prio-mix``
      - the priorities: ``VK_KHR/EXT_global_priority`` (without it they run at
        the default priority)
    * - ``load-store-none``

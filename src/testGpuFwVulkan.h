@@ -48,6 +48,7 @@ struct opts {
 	uint32_t idle_ms;       /* idle-resume: idle time (0: autosuspend delay + margin) */
 	uint32_t bench;         /* run each test N times and print timings */
 	bool robust;            /* enable robustBufferAccess (internal) */
+	bool robust2;           /* enable robustBufferAccess2 too (internal) */
 	bool bda;               /* enable bufferDeviceAddress (internal) */
 	bool xfer_queue;        /* also create a queue of a transfer-only family (internal) */
 	uint32_t max_api;       /* --api: highest version to ask for and use (0: no cap) */
@@ -97,6 +98,7 @@ struct vk {
 	uint32_t inst_api;      /* instance version we asked for (never more than offered) */
 	uint32_t api;           /* min(instance, device) version: what tests may use */
 	/* 1.3 / 1.4 features, by core version or extension, only when present */
+	bool has_robust2;       /* robustBufferAccess2 is enabled */
 	bool has_sync2, has_local_read, has_index8, has_divisor, has_divisor_zero;
 	bool has_load_none, has_store_none;
 	bool has_bda;                   /* only with opts.bda */
@@ -342,6 +344,8 @@ enum result test_rta(struct vk *v, const struct opts *o, struct report *r);
 enum result test_hwr_lockup(struct vk *v, const struct opts *o, struct report *r);
 enum result test_prio_3d(struct vk *v, const struct opts *o, struct report *r);
 enum result test_prio_ta(struct vk *v, const struct opts *o, struct report *r);
+enum result test_prio_ta_draws(struct vk *v, const struct opts *o, struct report *r);
+enum result test_prio_layers(struct vk *v, const struct opts *o, struct report *r);
 enum result test_prio_cdm(struct vk *v, const struct opts *o, struct report *r);
 enum result test_prio_cdm_shared(struct vk *v, const struct opts *o, struct report *r);
 enum result test_texture(struct vk *v, const struct opts *o, struct report *r);
@@ -377,6 +381,7 @@ enum result test_texture2(struct vk *v, const struct opts *o, struct report *r);
 enum result test_sync(struct vk *v, const struct opts *o, struct report *r);
 enum result test_memory(struct vk *v, const struct opts *o, struct report *r);
 enum result test_robust(struct vk *v, const struct opts *o, struct report *r);
+enum result test_robust2(struct vk *v, const struct opts *o, struct report *r);
 enum result test_idle_resume(struct vk *v, const struct opts *o, struct report *r);
 enum result test_suspend_after(struct vk *v, const struct opts *o, struct report *r);
 enum result test_second_same(struct vk *v, const struct opts *o, struct report *r);
@@ -437,7 +442,7 @@ struct rgba grid_expect(uint32_t x, uint32_t y, const void *ctx);
 /* Pipeline drawing the grid; depth = farther layers later, test LESS. */
 [[nodiscard]] enum result grid_pipeline(struct vk *v, VkPipeline *p, VkPipelineLayout *l,
 					VkRenderPass rp, bool depth);
-void grid_draw(VkCommandBuffer cb, VkPipelineLayout l, const struct grid *g, bool depth);
+void grid_draw(VkCommandBuffer cb, VkPipelineLayout l, const struct grid *g, bool depth, uint32_t draws);
 
 /*
  * workload.c: small jobs with exact results, one kind per kind of GPU work, that

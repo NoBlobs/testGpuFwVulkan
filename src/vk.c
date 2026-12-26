@@ -167,6 +167,12 @@ static VkResult create_device(struct vk *v, const struct opts *o, bool with_prio
 			ext[next++] = VK_EXT_VERTEX_ATTRIBUTE_DIVISOR_EXTENSION_NAME, x_div = true;
 	}
 #endif
+	bool x_r2 = false;
+#ifdef VK_EXT_robustness2
+	if (o->robust2 && v->api >= VK_API_VERSION_1_1 &&
+	    has_ext(e, n, VK_EXT_ROBUSTNESS_2_EXTENSION_NAME))
+		ext[next++] = VK_EXT_ROBUSTNESS_2_EXTENSION_NAME, x_r2 = true;
+#endif
 	/* attachment STORE_OP_NONE is core in 1.3; LOAD_OP_NONE in 1.4 */
 	v->has_store_none = core13;
 	v->has_load_none = core14;
@@ -244,6 +250,11 @@ static VkResult create_device(struct vk *v, const struct opts *o, bool with_prio
 	VkPhysicalDeviceVertexAttributeDivisorFeaturesKHR fdv = {
 		.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VERTEX_ATTRIBUTE_DIVISOR_FEATURES_KHR };
 #endif
+#ifdef VK_EXT_robustness2
+	VkPhysicalDeviceRobustness2FeaturesEXT fr2 = {
+		.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_ROBUSTNESS_2_FEATURES_EXT };
+	VkPhysicalDeviceRobustness2FeaturesEXT er2 = { .sType = fr2.sType };
+#endif
 	/* the same structs again, for enabling */
 	VkPhysicalDeviceVulkan12Features e12 = { .sType = f12.sType };
 	VkPhysicalDeviceVulkan11Features e11 = { .sType = f11.sType };
@@ -266,6 +277,7 @@ static VkResult create_device(struct vk *v, const struct opts *o, bool with_prio
 	(void)use_lr;
 	(void)use_i8;
 	(void)use_dv;
+	(void)x_r2;
 #define QCHAIN(st) do { (st).pNext = q_head; q_head = &(st); } while (0)
 #define ECHAIN(st) do { (st).pNext = e_head; e_head = &(st); } while (0)
 	if (v->api >= VK_API_VERSION_1_1) {
@@ -290,6 +302,10 @@ static VkResult create_device(struct vk *v, const struct opts *o, bool with_prio
 #ifdef VK_KHR_vertex_attribute_divisor
 		if (use_dv)
 			QCHAIN(fdv);
+#endif
+#ifdef VK_EXT_robustness2
+		if (x_r2)
+			QCHAIN(fr2);
 #endif
 		VkPhysicalDeviceFeatures2 f2 = { .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2,
 						 .pNext = q_head };
@@ -343,6 +359,13 @@ static VkResult create_device(struct vk *v, const struct opts *o, bool with_prio
 		}
 #endif
 	}
+#ifdef VK_EXT_robustness2
+	if (x_r2 && want.robustBufferAccess && fr2.robustBufferAccess2) {
+		er2.robustBufferAccess2 = VK_TRUE;
+		v->has_robust2 = true;
+		ECHAIN(er2);
+	}
+#endif
 #undef QCHAIN
 #undef ECHAIN
 	void *chain = e_head;

@@ -53,7 +53,7 @@ enum result test_preta(struct vk *v, const struct opts *o, struct report *r)
 		vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_GRAPHICS, pipe);
 		vkCmdSetViewport(cb, 0, 1, &vp);
 		vkCmdSetScissor(cb, 0, 1, &sc);
-		grid_draw(cb, layout, &g, false);
+		grid_draw(cb, layout, &g, false, 1);
 		vkCmdEndRenderPass(cb);
 		cmd_copy_to_buffer(cb, &color, &rb);
 		CHECK(cmd_submit_wait(v, cb));

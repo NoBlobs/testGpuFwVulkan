@@ -1,0 +1,26 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Thalles Campagnani
+// robustBufferAccess2: only 21 words of the buffer are bound. Vector 4 is in bounds, only the
+// first component of vector 5 is, and nothing of the others.
+#version 450
+layout(local_size_x = 1) in;
+layout(std430, set = 0, binding = 0) buffer B { uvec4 data[]; } b;
+layout(push_constant) uniform PC { uint far; } pc;
+
+void main()
+{
+	const uint last = 0x0fffffffu;          // the end of this vector is at 2^32
+
+	uvec4 whole = b.data[4];
+	uvec4 part = b.data[5];
+	uvec4 none = b.data[pc.far];
+	uvec4 wrap = b.data[last];
+
+	b.data[5] = uvec4(0xA0, 0xA1, 0xA2, 0xA3);      // only the first one can be written
+	b.data[pc.far] = uvec4(0xBAD0BAD0);
+	b.data[last] = uvec4(0xBAD0BAD1);
+	b.data[0] = whole;
+	b.data[1] = part;
+	b.data[2] = none;
+	b.data[3] = wrap;
+}

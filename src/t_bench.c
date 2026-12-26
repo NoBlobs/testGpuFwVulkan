@@ -681,7 +681,7 @@ static enum result run_partial(struct vk *v, const struct opts *o, struct report
 			vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_GRAPHICS, pipe);
 			vkCmdSetViewport(cb, 0, 1, &vp);
 			vkCmdSetScissor(cb, 0, 1, &sc);
-			grid_draw(cb, layout, &g, true);
+			grid_draw(cb, layout, &g, true, 1);
 			vkCmdEndRenderPass(cb);
 			VK_CHECK(v, vkEndCommandBuffer(cb));
 			CHECK(timed_submit(v, v->queue, cb, &ms));

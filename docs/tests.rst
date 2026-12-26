@@ -280,6 +280,9 @@ Robustness
    * - ``robust``
      - ``robustBufferAccess``: out-of-bounds read returns 0 or in-bounds data, out-of-bounds write discarded, no fault
      - all 16 words
+   * - ``robust2``
+     - ``robustBufferAccess2``: a buffer bound in the middle of a vector, read and written inside, across and after its end; skipped without the feature
+     - what is bound has its value, the rest reads exactly zero and is not written
 
 Power
 =====
@@ -396,6 +399,12 @@ Priority and preemption (not in all)
    * - ``prio-cdm-shared``
      - **not in ``all``**. As ``prio-cdm``, but with thousands of short workgroups, shared memory, barriers and 128 bytes of push constants. A GPU that stores a dispatch between two workgroups must bring all of it back
      - every output: each workgroup adds to a buffer, so one that is lost, runs twice or reads wrong constants changes a sum. The delays as above
+   * - ``prio-layers``
+     - **not in ``all``**. As ``prio-3d``, but the long job is one render with 6 layers. It has to stop inside a layer and go on there
+     - every pixel of every layer. The delays as above
+   * - ``prio-ta-draws``
+     - **not in ``all``**. As ``prio-ta``, but with the triangles in thousands of draws, for a GPU that only stops its geometry between two draws
+     - every output. The delays as above
 
 Benchmarks (not in all)
 =======================
