@@ -122,7 +122,7 @@ struct metric {
 	double min, median, p95;
 	uint32_t n;             /* samples */
 };
-constexpr uint32_t MAX_METRICS = 16;
+constexpr uint32_t MAX_METRICS = 24;
 
 /* What a test reports besides its result. */
 struct report {
@@ -426,6 +426,9 @@ enum result test_bench_recovery(struct vk *v, const struct opts *o, struct repor
 enum result test_bench_wakeup(struct vk *v, const struct opts *o, struct report *r);
 enum result test_bench_partial(struct vk *v, const struct opts *o, struct report *r);
 enum result test_bench_hw(struct vk *v, const struct opts *o, struct report *r);
+enum result test_bench_bandwidth(struct vk *v, const struct opts *o, struct report *r);
+enum result test_bench_read(struct vk *v, const struct opts *o, struct report *r);
+enum result test_bench_memlat(struct vk *v, const struct opts *o, struct report *r);
 
 /* grid.c: the tiled-triangle workload shared by pre-ta and bigpb */
 struct grid {
@@ -493,6 +496,8 @@ void sleep_for_ms(uint32_t ms);
  * runs it before it starts the clock and again after it stopped it for good.
  */
 [[nodiscard]] enum result bench_integrity(struct vk *v, struct report *r, const char *when);
+/* Submit an ended command buffer and wait for it; *ms is the time of just that. */
+[[nodiscard]] enum result timed_submit(struct vk *v, VkQueue q, VkCommandBuffer cb, double *ms);
 /* Sort the samples and add a metric to the report. */
 void metric_add(struct report *r, const char *name, const char *unit, double *sample, uint32_t n);
 /* t_idle_resume.c: the GPU's runtime-PM directory, and whether it is powered off. */

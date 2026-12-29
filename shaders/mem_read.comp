@@ -1,0 +1,43 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Thalles Campagnani
+// Reads 64 MiB in several shapes, to see what of a slow read is the shader's.
+// The shape is made of constants of the pipeline, so the compiler sees only one loop.
+#version 450
+#extension GL_EXT_control_flow_attributes : require
+layout(local_size_x_id = 0) in;
+layout(constant_id = 1) const uint MODE = 0u;   /* 0 all sums, 1 half of them, 2 twice, 3 words */
+layout(constant_id = 2) const uint READS = 16u; /* of 16 bytes in one step of the loop */
+layout(std430, set = 0, binding = 0) readonly buffer A { uvec4 a[]; };
+layout(std430, set = 0, binding = 0) readonly buffer W { uint w[]; };
+layout(std430, set = 0, binding = 1) buffer S { uint s[]; };
+/* steps, and in reads: from one group, invocation and step to the next, and the mask */
+layout(push_constant) uniform PC { uint steps; uint group; uint inv; uint next; uint mask; } pc;
+
+void main()
+{
+	uint id = gl_GlobalInvocationID.x;
+	uint l = gl_WorkGroupID.x * pc.group + gl_LocalInvocationID.x * pc.inv;
+	uvec4 t = uvec4(0u), u = uvec4(0u);
+
+	if (MODE == 3u) {
+		[[dont_unroll]] for (uint k = 0u; k < pc.steps * READS * 4u; k++)
+			t.x += w[l * 4u + k];
+	} else {
+		[[dont_unroll]] for (uint k = 0u; k < pc.steps; k++) {
+			uint p = l & pc.mask;
+
+			[[unroll]] for (uint j = 0u; j < READS; j++) {
+				uvec4 b = a[p + j];
+
+				if (MODE == 1u)
+					t.xw += b.xw;
+				else
+					t += b;
+				if (MODE == 2u)
+					u += b ^ 0x5A5A5A5Au;
+			}
+			l += pc.next;
+		}
+	}
+	s[id] = s[id] * 16777619u + t.x + 3u * t.y + 5u * t.z + 7u * t.w + 9u * (u.x + u.y + u.z + u.w);
+}

@@ -229,6 +229,12 @@ static const struct test tests[] = {
 	  "[not in all] time per million triangles below and above the partial-render limit" },
 	{ "bench-hw", nullptr, "bench", test_bench_hw, false,
 	  "[not in all] long jobs limited by the hardware: the control for the others" },
+	{ "bench-bandwidth", nullptr, "bench", test_bench_bandwidth, false,
+	  "[not in all] 64 MiB written, read and copied, and 2048x2048 textured frames" },
+	{ "bench-read", nullptr, "bench", test_bench_read, false,
+	  "[not in all] the read of bench-bandwidth in 20 shapes: is the shader the limit?" },
+	{ "bench-memlat", nullptr, "bench", test_bench_memlat, false,
+	  "[not in all] one dependent read at a time, in 4 KiB to 64 MiB" },
 };
 constexpr size_t NTESTS = sizeof(tests) / sizeof(tests[0]);
 constexpr size_t MAX_RUN = 256;

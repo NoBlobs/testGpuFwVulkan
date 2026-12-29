@@ -460,3 +460,28 @@ If ``bench-hw`` changes too, the clock changed and the other figures do not comp
    * - ``bench-hw``
      - long compute, fragment, geometry and copy jobs of a fixed size
      - hardware and its clock: the control for the others
+   * - ``bench-bandwidth``
+     - 64 MiB written by a shader, read by a shader and copied by a transfer, and a 2048×2048 frame drawn from a texture of the same size. The detail line has them in GB/s (10\ :sup:`9` bytes)
+     - memory, and what the GPU can ask of it
+   * - ``bench-read``
+     - 64 MiB read by a compute shader in 20 shapes: bytes in one step of the loop, arithmetic, order of the addresses, number of invocations, and 8 KiB that stay in the caches
+     - what of a slow read is the shader's, and what the GPU's
+   * - ``bench-memlat``
+     - time per read when each read needs the value of the one before, in random 64-byte lines of 4 KiB to 64 MiB
+     - caches, address translation and memory
+
+``bench-bandwidth``, ``bench-read`` and ``bench-memlat`` repeat their job inside one submission until it
+lasts about 100 ms. Every word is checked, and every repetition leaves a trace of its
+own, so a lost one fails the test instead of looking fast.
+
+* The copy and the texture count the bytes read and the bytes written.
+* A figure below what the memory can give may be the limit of the GPU. Run the test at two
+  GPU clocks and at two memory rates: what the figure follows is the limit.
+* The shape of the shader counts too. The read of ``bench-bandwidth`` is the one that was
+  fastest on a BXE-2-32 (*128 invocations, all in turns*). On another GPU, see with
+  ``bench-read`` how far it is from the best one. Compare a GPU
+  only with itself, or with the same shape on another.
+* The latency includes address translation and the loop of the shader. Use it to compare
+  two memory settings, not as the latency of the memory alone. The sizes at which it
+  rises are those of the caches.
+* The buffers are host-visible. On a GPU with its own memory they can be outside of it.

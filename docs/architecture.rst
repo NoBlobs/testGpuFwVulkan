@@ -32,7 +32,9 @@ Source layout
        checked later (``wl_init``, ``wl_start``, ``wl_finish``)
    * - ``src/t_bench.c``
      - the ``bench`` group and its integrity check; ``bench-recovery`` is in
-       ``src/t_hwr_more.c``
+       ``src/t_hwr_more.c``, ``bench-bandwidth``, ``bench-read`` and
+       ``bench-memlat`` in
+       ``src/t_bench_mem.c``
    * - ``src/t_*.c``
      - one file per test (or per family: ``t_hwr.c``, ``t_hwr_more.c``,
        ``t_prio.c``, ``t_stress.c``, ``t_contexts.c``, ``t_neighbour.c``,

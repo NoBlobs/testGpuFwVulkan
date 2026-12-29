@@ -1,0 +1,23 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Thalles Campagnani
+// One invocation follows a chain through the buffer: every read needs the value of the
+// one before. The mask keeps a wrong value inside the buffer; the sum still shows it.
+#version 450
+layout(local_size_x = 1) in;
+layout(std430, set = 0, binding = 0) readonly buffer A { uint next[]; };
+layout(std430, set = 0, binding = 1) writeonly buffer S { uint last; uint sum; };
+layout(push_constant) uniform PC { uint start; uint steps; uint mask; } pc;
+
+void main()
+{
+	uint p = pc.start, t = 0u;
+
+	for (uint i = 0u; i < pc.steps; i++) {
+		uint x = next[p];
+
+		t += x;
+		p = x & pc.mask;
+	}
+	last = p;
+	sum = t;
+}

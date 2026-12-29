@@ -1,0 +1,23 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Thalles Campagnani
+// Each invocation writes 1 KiB of a pattern, from 16-byte block `off` on. The
+// pattern costs one addition per 16 bytes, so the memory is what takes the time.
+#version 450
+layout(local_size_x = 32) in;
+layout(std430, set = 0, binding = 0) writeonly buffer A { uvec4 a[]; };
+layout(push_constant) uniform PC { uint seed; uint off; } pc;
+
+void main()
+{
+	uint id = gl_GlobalInvocationID.x;
+	uint p = pc.off + id * 64u;
+	uvec4 x = uvec4(0u, 0x3C6EF372u, 0x78DDE6E4u, 0xB54CDA56u) + (id ^ pc.seed) * 0x9E3779B1u;
+
+	for (uint i = 0u; i < 64u; i += 4u) {
+		a[p + i] = x;
+		a[p + i + 1u] = x + 0x10001001u;
+		a[p + i + 2u] = x + 0x20002002u;
+		a[p + i + 3u] = x + 0x30003003u;
+		x += 0x40004004u;
+	}
+}

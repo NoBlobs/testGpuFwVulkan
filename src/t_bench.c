@@ -4,7 +4,8 @@
  * The bench group: times, from what depends most on the firmware to what depends
  * most on the hardware.
  *   bench-latency, bench-throughput, bench-contexts, bench-preempt,
- *   (bench-recovery, in t_hwr_more.c,) bench-wakeup, bench-partial, bench-hw.
+ *   (bench-recovery, in t_hwr_more.c,) bench-wakeup, bench-partial, bench-hw,
+ *   (bench-bandwidth and bench-memlat, in t_bench_mem.c).
  *
  * The order in every one of them:
  *   1. integrity: jobs of every kind, and the ones to measure, checked, not timed;
@@ -42,7 +43,7 @@ static uint32_t samples(const struct opts *o, uint32_t def)
 }
 
 /* Submit an ended command buffer and wait for it; *ms is the time of just that. */
-static enum result timed_submit(struct vk *v, VkQueue q, VkCommandBuffer cb, double *ms)
+enum result timed_submit(struct vk *v, VkQueue q, VkCommandBuffer cb, double *ms)
 {
 	VkSubmitInfo si = {
 		.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO,
