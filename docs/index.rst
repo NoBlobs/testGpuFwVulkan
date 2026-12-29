@@ -5,7 +5,7 @@
 testGpuFwVulkan
 ===============
 
-Headless Vulkan workloads that drive GPU firmware paths through a normal
+Vulkan workloads, mostly headless, that drive GPU firmware paths through a normal
 Vulkan driver. Every result is **checked on the CPU**, pixel by pixel or word
 by word.
 

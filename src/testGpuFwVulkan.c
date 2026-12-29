@@ -212,6 +212,23 @@ static const struct test tests[] = {
 	  "[not in all] long LOW-priority compute job vs HIGH-priority probes (preemption)" },
 	{ "prio-cdm-shared", nullptr, "prio", test_prio_cdm_shared, false,
 	  "[not in all] as prio-cdm, thousands of workgroups with shared memory and barriers" },
+	/* on the screen */
+	{ "present-swap", nullptr, "present", test_present_swap, false,
+	  "[not in all] a swapchain on the display itself, no window system; the screen compared with a card" },
+	{ "present-heavy", nullptr, "present", test_present_heavy, false,
+	  "[not in all] frames slower than the refresh: none may be shown before the GPU finishes it" },
+	{ "present-modes", nullptr, "present", test_present_modes, false,
+	  "[not in all] up to 5 resolutions (--frames), odd widths first" },
+	{ "present-formats", nullptr, "present", test_present_formats, false,
+	  "[not in all] every surface format with every present mode" },
+	{ "wayland-full", nullptr, "desktop", test_wayland_full, false,
+	  "[not in all] a full-screen Wayland window, compared with a test card on the screen" },
+	{ "wayland-window", nullptr, "desktop", test_wayland_window, false,
+	  "[not in all] a Wayland window that is not maximized, resized halfway" },
+	{ "x11-full", nullptr, "desktop", test_x11_full, false,
+	  "[not in all] a full-screen X11 window, with or without a window manager" },
+	{ "x11-window", nullptr, "desktop", test_x11_window, false,
+	  "[not in all] an X11 window that is not maximized, resized halfway; its position is checked" },
 	/* times, from what depends most on the firmware to what depends on the hardware */
 	{ "bench-latency", nullptr, "bench", test_bench_latency, false,
 	  "[not in all] submission to fence of one tiny dispatch, render or copy" },
@@ -244,7 +261,8 @@ static void usage(FILE *f)
 	fprintf(f,
 		"usage: testGpuFwVulkan [options] <test|group:NAME>... | all | list\n"
 		"  all runs every test not marked '[not in all]' in 'testGpuFwVulkan list'\n"
-		"  groups: render second compute transfer texture sync memory robust power stress hwr prio bench\n"
+		"  groups: render second compute transfer texture sync memory robust power stress hwr prio\n"
+		"          present desktop bench\n"
 		"\n"
 		"  -f, --frames N         frames / rounds per test (default per test)\n"
 		"  -s, --size WxH         render target size (or N for NxN)\n"

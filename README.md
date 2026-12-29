@@ -3,7 +3,7 @@
 
 # testGpuFwVulkan
 
-Headless Vulkan workloads that drive GPU firmware paths through a normal Vulkan driver.
+Vulkan workloads, headless except for two groups, that drive GPU firmware paths through a normal Vulkan driver.
 Every result is **checked on the CPU**, pixel by pixel or word by word.
 
 The NoBlobs clean-room GPU firmwares use it as their main test battery:
@@ -22,7 +22,8 @@ when nothing faults.
 ## Build
 
 Requirements: GCC with C23 (`-std=gnu23`, GCC ≥ 14), the Vulkan headers and loader
-(`vulkan/vulkan.h`, `libvulkan`), and `glslangValidator`. The shaders are compiled at build
+(`vulkan/vulkan.h`, `libvulkan`), and `glslangValidator`. The Wayland and X11 tests are built
+where the headers of those are installed. The shaders are compiled at build
 time and embedded as `uint32_t` arrays, so the target needs no shader compiler.
 
 ```
@@ -44,6 +45,15 @@ testGpuFwVulkan group:transfer bigpb  # a group and a test
 
 It needs only Vulkan 1.0: what uses newer features is skipped where the device lacks them.
 The exit code is 0 when every test passed.
+
+Two groups use a screen, and are not in `all`: `present` (a swapchain on the display itself) and
+`desktop` (Wayland and X11 windows, full screen or not). They read the screen back and compare it
+with a test card, so they need root:
+
+```
+sudo testGpuFwVulkan -k group:present   # stop the desktop first
+sudo tools/desktop.sh                   # starts cage, labwc, Xorg and openbox in turn
+```
 
 **Do not run the `hwr-*` tests on a desktop GPU that drives your display**: the screen can
 freeze until the driver recovers.

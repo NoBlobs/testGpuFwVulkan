@@ -58,6 +58,10 @@ skip just that part without them.
        ``ds-copy``, ``blit-mips``, ``image-copy``, ``memory``, ``sparse``,
        ``robust``
      - none (``sparse`` needs the sparse-binding features)
+   * - ``present-*``, ``wayland-*``, ``x11-*``
+     - they need ``VK_KHR_swapchain`` and the surface extension of their window system.
+       The check that a frame is finished when it is shown: 1.1 with
+       ``VK_KHR_present_wait``
    * - ``resources``
      - push descriptors: 1.4, or 1.1 with ``VK_KHR_push_descriptor``
    * - ``compute-dims``

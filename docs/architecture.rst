@@ -35,6 +35,14 @@ Source layout
        ``src/t_hwr_more.c``, ``bench-bandwidth``, ``bench-read`` and
        ``bench-memlat`` in
        ``src/t_bench_mem.c``
+   * - ``src/t_window.c``
+     - the groups ``present`` and ``desktop``: surfaces (display, Wayland, X11),
+       the swapchain, and the frames checked on the screen
+   * - ``src/screen.c``
+     - reads the buffer that the display controller scans out, through KMS, and
+       computes the test card (``shaders/card.frag``) on the CPU
+   * - ``tools/desktop.sh``
+     - starts each graphical environment and runs the group ``desktop`` in it
    * - ``src/t_*.c``
      - one file per test (or per family: ``t_hwr.c``, ``t_hwr_more.c``,
        ``t_prio.c``, ``t_stress.c``, ``t_contexts.c``, ``t_neighbour.c``,
@@ -66,6 +74,7 @@ required:
   multiview, timeline semaphores; ``robustBufferAccess``, ``robustBufferAccess2``,
   ``bufferDeviceAddress`` and a queue of a transfer-only family only on
   request (``opts.robust``, ``opts.robust2``, ``opts.bda``, ``opts.xfer_queue``);
+* no surface or swapchain, unless ``opts.wsi`` names a surface extension;
 * ``VK_EXT_shader_viewport_index_layer`` and other extensions when the
   device has them (flags such as ``has_output_layer``, ``has_timeline``);
 * the 1.3/1.4 items (``synchronization2``, dynamic rendering and its local

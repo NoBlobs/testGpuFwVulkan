@@ -406,6 +406,62 @@ Priority and preemption (not in all)
      - **not in ``all``**. As ``prio-ta``, but with the triangles in thousands of draws, for a GPU that only stops its geometry between two draws
      - every output. The delays as above
 
+On the screen (not in all)
+==========================
+
+These two groups show a test card through a swapchain. They then ask the kernel which
+buffer the display controller scans out, map it, and compare every pixel with the card
+computed on the CPU. A frame has 2 s to appear.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 18 52 30
+
+   * - Test
+     - What it does
+     - Checked
+   * - ``present-swap``
+     - group ``present``. A swapchain on the display itself (``VK_KHR_display``), with no window system. ``--size`` chooses the resolution
+     - 1 frame in 8, and the last one
+   * - ``present-heavy``
+     - the same with frames slower than the refresh (``--iters``, 50)
+     - every frame; with ``VK_KHR_present_wait``, the frame's fence must be signalled when the frame is shown
+   * - ``present-modes``
+     - up to 5 resolutions (``--frames``), first the widths that are not a multiple of 64
+     - every frame
+   * - ``present-formats``
+     - every surface format that the test can read back, with every present mode
+     - every frame
+   * - ``wayland-full``
+     - group ``desktop``. A full-screen Wayland window
+     - 1 frame in 8, and that it covers the screen
+   * - ``wayland-window``
+     - a Wayland window that is not maximized (800×600, or ``--size``), resized halfway: the swapchain is made again
+     - 1 frame in 8
+   * - ``x11-full``
+     - a full-screen X11 window, with or without a window manager
+     - 1 frame in 8, and that it covers the screen
+   * - ``x11-window``
+     - as ``wayland-window``, on X11 with a window manager
+     - 1 frame in 8, and that it is where the server says
+
+They need root, to read the screen. ``present`` also needs the display for itself: stop
+the desktop first. ``desktop`` runs in the session of ``WAYLAND_DISPLAY`` or ``DISPLAY``.
+``tools/desktop.sh`` starts four environments in turn and runs in each the tests that
+belong to it:
+
+.. code-block:: sh
+
+   sudo build/testGpuFwVulkan -k group:present
+   sudo tools/desktop.sh                          # cage, labwc, xorg and openbox
+   sudo tools/desktop.sh -e labwc -- -k -f 8      # one of them, with test options
+
+Tolerances: none for 8-bit formats, 1 for 10-bit ones, 9 for RGB565, 1 more for sRGB, and
+2 more for Wayland windows, which the compositor draws with a linear filter.
+
+The buffer that the controller reads is checked, not the signal that it sends. A window
+must not be covered by another one.
+
 Benchmarks (not in all)
 =======================
 

@@ -84,7 +84,7 @@ static VkResult create_device(struct vk *v, const struct opts *o, bool with_prio
 		.queueCount = 1,
 		.pQueuePriorities = prios,
 	} };
-	const char *ext[24];
+	const char *ext[28];
 	uint32_t next = 0, n = 0;
 	VkExtensionProperties *e;
 
@@ -186,6 +186,18 @@ static VkResult create_device(struct vk *v, const struct opts *o, bool with_prio
 		ext[next++] = VK_EXT_LOAD_STORE_OP_NONE_EXTENSION_NAME;
 		v->has_load_none = v->has_store_none = true;
 	}
+	bool x_pw = false;
+
+	if (o->wsi)
+		ext[next++] = VK_KHR_SWAPCHAIN_EXTENSION_NAME;
+#ifdef VK_KHR_present_wait
+	if (o->wsi && v->api >= VK_API_VERSION_1_1 && has_ext(e, n, VK_KHR_PRESENT_ID_EXTENSION_NAME) &&
+	    has_ext(e, n, VK_KHR_PRESENT_WAIT_EXTENSION_NAME)) {
+		ext[next++] = VK_KHR_PRESENT_ID_EXTENSION_NAME;
+		ext[next++] = VK_KHR_PRESENT_WAIT_EXTENSION_NAME;
+		x_pw = true;
+	}
+#endif
 	if (with_prio) {
 		if (has_ext(e, n, VK_KHR_GLOBAL_PRIORITY_EXTENSION_NAME))
 			ext[next++] = VK_KHR_GLOBAL_PRIORITY_EXTENSION_NAME;
@@ -255,6 +267,14 @@ static VkResult create_device(struct vk *v, const struct opts *o, bool with_prio
 		.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_ROBUSTNESS_2_FEATURES_EXT };
 	VkPhysicalDeviceRobustness2FeaturesEXT er2 = { .sType = fr2.sType };
 #endif
+#ifdef VK_KHR_present_wait
+	VkPhysicalDevicePresentIdFeaturesKHR fpi = {
+		.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PRESENT_ID_FEATURES_KHR };
+	VkPhysicalDevicePresentWaitFeaturesKHR fpw = {
+		.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PRESENT_WAIT_FEATURES_KHR };
+	VkPhysicalDevicePresentIdFeaturesKHR epi = { .sType = fpi.sType, .presentId = VK_TRUE };
+	VkPhysicalDevicePresentWaitFeaturesKHR epw = { .sType = fpw.sType, .presentWait = VK_TRUE };
+#endif
 	/* the same structs again, for enabling */
 	VkPhysicalDeviceVulkan12Features e12 = { .sType = f12.sType };
 	VkPhysicalDeviceVulkan11Features e11 = { .sType = f11.sType };
@@ -278,6 +298,7 @@ static VkResult create_device(struct vk *v, const struct opts *o, bool with_prio
 	(void)use_i8;
 	(void)use_dv;
 	(void)x_r2;
+	(void)x_pw;
 #define QCHAIN(st) do { (st).pNext = q_head; q_head = &(st); } while (0)
 #define ECHAIN(st) do { (st).pNext = e_head; e_head = &(st); } while (0)
 	if (v->api >= VK_API_VERSION_1_1) {
@@ -307,6 +328,12 @@ static VkResult create_device(struct vk *v, const struct opts *o, bool with_prio
 		if (x_r2)
 			QCHAIN(fr2);
 #endif
+#ifdef VK_KHR_present_wait
+		if (x_pw) {
+			QCHAIN(fpi);
+			QCHAIN(fpw);
+		}
+#endif
 		VkPhysicalDeviceFeatures2 f2 = { .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2,
 						 .pNext = q_head };
 
@@ -325,6 +352,13 @@ static VkResult create_device(struct vk *v, const struct opts *o, bool with_prio
 			v->has_multiview = fmv.multiview;
 			ECHAIN(emv);
 		}
+#ifdef VK_KHR_present_wait
+		if (x_pw && fpi.presentId && fpw.presentWait) {
+			ECHAIN(epi);
+			ECHAIN(epw);
+			v->has_present_wait = true;
+		}
+#endif
 		if (use_dr && fdr.dynamicRendering) {
 			edr.dynamicRendering = VK_TRUE;
 			v->has_dyn_rendering = true;
@@ -407,6 +441,8 @@ enum result vk_init(struct vk *v, const struct opts *o)
 	VkInstanceCreateInfo ici = {
 		.sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO,
 		.pApplicationInfo = &app,
+		.enabledExtensionCount = o->wsi ? 2 : 0,
+		.ppEnabledExtensionNames = (const char *const[]){ VK_KHR_SURFACE_EXTENSION_NAME, o->wsi },
 	};
 	VkPhysicalDevice *devs;
 	uint32_t n = 0;

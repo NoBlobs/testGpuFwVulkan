@@ -51,6 +51,7 @@ struct opts {
 	bool robust2;           /* enable robustBufferAccess2 too (internal) */
 	bool bda;               /* enable bufferDeviceAddress (internal) */
 	bool xfer_queue;        /* also create a queue of a transfer-only family (internal) */
+	const char *wsi;        /* surface extension: also enable swapchains (internal) */
 	uint32_t max_api;       /* --api: highest version to ask for and use (0: no cap) */
 };
 
@@ -102,6 +103,7 @@ struct vk {
 	bool has_sync2, has_local_read, has_index8, has_divisor, has_divisor_zero;
 	bool has_load_none, has_store_none;
 	bool has_bda;                   /* only with opts.bda */
+	bool has_present_wait;          /* only with opts.wsi */
 	bool has_prio;                  /* got the global priority of opts.priority */
 	/* only with opts.xfer_queue, and when there is a transfer-only family */
 	VkQueue xqueue;
@@ -418,6 +420,14 @@ enum result test_hwr_geom_fault(struct vk *v, const struct opts *o, struct repor
 enum result test_hwr_xfer_fault(struct vk *v, const struct opts *o, struct report *r);
 enum result test_hwr_geom_lockup(struct vk *v, const struct opts *o, struct report *r);
 enum result test_hwr_repeat(struct vk *v, const struct opts *o, struct report *r);
+enum result test_present_swap(struct vk *v, const struct opts *o, struct report *r);
+enum result test_present_heavy(struct vk *v, const struct opts *o, struct report *r);
+enum result test_present_modes(struct vk *v, const struct opts *o, struct report *r);
+enum result test_present_formats(struct vk *v, const struct opts *o, struct report *r);
+enum result test_wayland_full(struct vk *v, const struct opts *o, struct report *r);
+enum result test_wayland_window(struct vk *v, const struct opts *o, struct report *r);
+enum result test_x11_full(struct vk *v, const struct opts *o, struct report *r);
+enum result test_x11_window(struct vk *v, const struct opts *o, struct report *r);
 enum result test_bench_latency(struct vk *v, const struct opts *o, struct report *r);
 enum result test_bench_throughput(struct vk *v, const struct opts *o, struct report *r);
 enum result test_bench_contexts(struct vk *v, const struct opts *o, struct report *r);

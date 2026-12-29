@@ -12,9 +12,9 @@ Usage
 * a test name (or its alias, such as ``pre-3d``) runs that test;
 * ``group:NAME`` runs every test of a group: ``render``, ``second``, ``compute``,
   ``transfer``, ``texture``, ``sync``, ``memory``, ``robust``,
-  ``power``, ``stress``, ``hwr``, ``prio``, ``bench``;
+  ``power``, ``stress``, ``hwr``, ``prio``, ``present``, ``desktop``, ``bench``;
 * ``all`` runs every test that ``testGpuFwVulkan list`` does not mark
-  ``[not in all]`` (the ``hwr`` and ``bench`` groups, the group ``prio``,
+  ``[not in all]`` (the groups ``hwr``, ``prio``, ``present``, ``desktop`` and ``bench``,
   ``mmu-busy``, ``mmu-xfer``, ``contexts-many``, ``kill-busy`` and
   ``xfer-crowd`` are);
 * ``list`` prints the tests (with ``--json``, as a JSON array).

@@ -11,7 +11,14 @@ Requirements
 * GCC with C23 (``-std=gnu23``, GCC 14 or newer);
 * the Vulkan headers and loader (``vulkan/vulkan.h``, ``libvulkan``); the
   flags come from ``pkg-config vulkan`` when it is available;
-* ``glslangValidator`` to compile the shaders.
+* ``glslangValidator`` to compile the shaders;
+* the kernel's user headers (``drm/``, ``linux/``);
+* optional, for the Wayland tests: ``wayland-client``, ``wayland-protocols`` and
+  ``wayland-scanner``;
+* optional, for the X11 tests: ``x11``.
+
+``make`` looks for the optional ones with ``pkg-config``. Without them, those tests
+report ``SKIP``. ``WAYLAND=0`` and ``X11=0`` leave them out.
 
 The shaders are compiled at build time (``--target-env vulkan1.1``) and
 embedded as ``static const uint32_t`` arrays, so the target needs no shader
